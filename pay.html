@@ -5,46 +5,186 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pay Fee - The Captain's Library</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #041013; color: #f5f2eb; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
-  .card { max-width: 380px; width: 100%; background: #09242a; border: 1.5px solid #e6c265; border-radius: 18px; padding: 22px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.6); }
-  h2 { color: #e6c265; margin: 0 0 4px; font-size: 20px; }
-  .sub { color: #b0c4c7; font-size: 12.5px; margin: 0 0 14px; }
-  .amt { font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 14px; }
-  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #f5df98, #cfa33f); color: #051417; font-weight: 700; font-size: 15px; text-decoration: none; box-sizing: border-box; cursor: pointer; }
-  .divider { height: 1px; background: rgba(230,194,101,0.25); margin: 18px 0; }
-  .form-title { font-size: 13px; font-weight: 700; color: #f7e5a8; margin-bottom: 10px; text-align: left; }
-  input { width: 100%; padding: 11px 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); background: #041013; color: #fff; font-size: 14px; box-sizing: border-box; outline: none; }
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) scale(0.8) rotate(-8deg); opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(-20vh) scale(1.05) rotate(10deg); opacity: 0; }
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes glowPulse {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(230,194,101,0.45)); }
+    50% { filter: drop-shadow(0 0 20px rgba(230,194,101,0.9)); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.9); }
+    50% { opacity: 0.9; transform: scale(1.2); }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #0d333b 0%, #041013 70%);
+    color: #f5f2eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 16px;
+    overflow-x: hidden;
+    position: relative;
+  }
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .star { position: absolute; background: #f5df98; border-radius: 50%; animation: twinkle 3s infinite ease-in-out; }
+  #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  #balloonLayer { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
+  .balloon { position: absolute; bottom: -80px; font-size: 38px; animation: floatUp linear forwards; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4)); }
+  .card {
+    position: relative; z-index: 10; max-width: 390px; width: 100%;
+    background: rgba(9, 36, 42, 0.92); backdrop-filter: blur(10px);
+    border: 1.5px solid #e6c265; border-radius: 22px; padding: 26px 20px;
+    text-align: center; box-shadow: 0 18px 45px rgba(0,0,0,0.65); overflow: hidden;
+  }
+  .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 220px; opacity: 0.045; pointer-events: none; z-index: 0; }
+  .content { position: relative; z-index: 1; }
+  .logo-wrap { display: flex; justify-content: center; margin-bottom: 10px; animation: glowPulse 2.8s infinite ease-in-out; }
+  .logo-svg { width: 58px; height: 58px; }
+  h2 { color: #e6c265; margin: 0 0 2px; font-size: 21px; letter-spacing: 0.4px; }
+  .tagline { color: #9ec0c4; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; margin: 0 0 14px; }
+  .sub { color: #b8d0d3; font-size: 13px; margin: 0 0 10px; }
+  .amt { font-size: 36px; font-weight: 800; color: #fff; margin-bottom: 16px; }
+  .btn {
+    display: block; width: 100%; padding: 13px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #f5df98, #cfa33f); color: #051417;
+    font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(230,194,101,0.3);
+  }
+  .btn-submit { background: linear-gradient(135deg, #34d399, #059669); color: #fff; margin-top: 4px; box-shadow: 0 6px 18px rgba(16,185,129,0.3); }
+  .btn-paste { background: #133c44; color: #f5df98; border: 1px solid rgba(230,194,101,0.45); padding: 10px; font-size: 13px; border-radius: 10px; width: 100%; margin-bottom: 10px; cursor: pointer; font-weight: 600; }
+  .btn-link { background: none; border: none; color: #e6c265; font-size: 12px; margin-top: 12px; cursor: pointer; text-decoration: underline; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .badge { display: inline-block; background: rgba(16,185,129,0.18); color: #4ade80; border: 1px solid rgba(74,222,128,0.4); font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 20px; margin-bottom: 12px; }
+  input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22); background: #041013; color: #fff; font-size: 14px; outline: none; text-align: center; }
   input:focus { border-color: #e6c265; }
-  .btn-submit { background: #10b981; color: #fff; }
-  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
   #msg { margin-top: 10px; font-size: 12.5px; font-weight: 600; min-height: 18px; }
-  .ok { color: #4ade80; }
-  .err { color: #f87171; }
-  .hint { margin-top: 8px; font-size: 11px; color: #8da5a8; }
+  .ok { color: #4ade80; } .err { color: #f87171; }
+  .hint { margin-top: 10px; font-size: 11.5px; color: #8da5a8; line-height: 1.4; }
+  .hidden { display: none; }
+  #stepDone { animation: popIn 0.6s ease-out; }
+  .congrats-title { font-size: 22px; font-weight: 800; color: #f5df98; margin: 6px 0 4px; }
+  .thanks-msg { font-size: 14px; color: #4ade80; font-weight: 700; margin: 0 0 12px; }
+  .receipt-pill { background: rgba(4,16,19,0.75); border: 1px solid rgba(230,194,101,0.4); border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #e2f1f3; margin: 12px 0; line-height: 1.6; }
+  .quote-box { background: linear-gradient(135deg, rgba(230,194,101,0.12), rgba(16,185,129,0.08)); border-left: 3px solid #e6c265; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: #f7e9bd; line-height: 1.55; font-style: italic; margin-top: 12px; text-align: left; }
 </style>
 </head>
 <body>
+<div class="stars" id="stars"></div>
+<div id="balloonLayer"></div>
+<canvas id="fxCanvas"></canvas>
+
 <div class="card">
-  <h2>The Captain's Library</h2>
-  <p class="sub" id="noteTxt">Monthly Library Fee</p>
-  <div class="amt" id="amtTxt">₹800</div>
-  <a class="btn" id="upiBtn" href="#">⚡ Open UPI App &amp; Pay</a>
-  <div class="hint">Payment karne ke baad neeche apna Seat No. aur 12-digit UTR submit karein.</div>
+  <svg class="watermark" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="50" r="46" stroke="#e6c265" stroke-width="3"/>
+    <path d="M25 65 L35 38 L50 52 L65 38 L75 65 Z" stroke="#e6c265" stroke-width="3" fill="#e6c265" fill-opacity="0.25"/>
+  </svg>
+  <div class="content">
+    <div class="logo-wrap">
+      <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="gold" x1="0" y1="0" x2="100" y2="100"><stop offset="0%" stop-color="#f5df98"/><stop offset="100%" stop-color="#cfa33f"/></linearGradient></defs>
+        <circle cx="50" cy="50" r="45" stroke="url(#gold)" stroke-width="3" fill="#041013"/>
+        <path d="M26 64 L34 38 L50 50 L66 38 L74 64 Z" fill="url(#gold)"/>
+        <rect x="24" y="68" width="52" height="5" rx="2.5" fill="url(#gold)"/>
+        <circle cx="50" cy="27" r="4" fill="#f5df98"/>
+      </svg>
+    </div>
+    <h2>The Captain's Library</h2>
+    <div class="tagline">Study Smart • Grow Smart</div>
+    <div id="stepPay">
+      <p class="sub" id="noteTxt">Monthly Library Fee</p>
+      <div class="amt" id="amtTxt">₹800</div>
+      <a class="btn" id="upiBtn" href="#">⚡ Open UPI App &amp; Pay</a>
+      <div class="hint">Pay karne ke baad payment app se 12-digit UTR copy karke wapas is page par aayein.</div>
+      <button type="button" class="btn-link" id="alreadyPaidBtn">Pehle hi pay kar diya? Seedha UTR daalein →</button>
+    </div>
 
-  <div class="divider"></div>
+    <div id="stepUtr" class="hidden">
+      <div class="badge">Step 2: Confirm Payment</div>
+      <div class="hint" style="margin: 0 0 12px;">Payment app se <b>12-digit UTR / Ref No.</b> copy karke neeche paste aur submit karein:</div>
+      <input type="number" id="seatInp" placeholder="Seat Number (e.g. 24)" min="1" max="72" />
+      <input type="text" id="utrInp" placeholder="12-Digit UTR / Ref Number" maxlength="20" />
+      <button type="button" class="btn-paste" id="pasteBtn">📋 1-Tap Paste UTR</button>
+      <button type="button" class="btn btn-submit" id="saveBtn">✅ Submit UTR</button>
+      <div id="msg"></div>
+      <button type="button" class="btn-link" id="backPayBtn">← Wapas UPI App kholein</button>
+    </div>
 
-  <div class="form-title">Step 2: Confirm Payment (UTR)</div>
-  <input type="number" id="seatInp" placeholder="Seat Number (e.g. 24)" min="1" max="72" />
-  <input type="text" id="utrInp" placeholder="12-Digit UTR / Ref Number" maxlength="20" />
-  <button class="btn btn-submit" id="saveBtn">✅ Submit UTR</button>
-  <div id="msg"></div>
+    <div id="stepDone" class="hidden">
+      <div style="font-size: 40px; margin-bottom: 4px;">🎉</div>
+      <div class="congrats-title">Congratulations!</div>
+      <div class="thanks-msg">Thank You for Your Payment!</div>
+      <div class="receipt-pill" id="doneSummary">Seat No.: <b>—</b><br/>Submitted UTR: <b>—</b></div>
+      <div class="hint" style="color: #b8d0d3;">Aapka UTR Admin ko mil gaya hai. Verify hote hi aapko WhatsApp par Fee Slip bhej di jayegi.</div>
+      <div class="quote-box">“Aapki mehnat aur lagan hi aapki sabse badi taqat hai. Focus banaye rakhein — kamyabi aapke kadam zaroor choomegi! 🚀”</div>
+      <button type="button" class="btn-link" id="replayFxBtn">🎈 Celebrate Again</button>
+    </div>
+  </div>
 </div>
-
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  const firebaseConfig = {
+  const starsEl = document.getElementById("stars");
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement("div"); s.className = "star";
+    const size = Math.random() * 2.5 + 1;
+    s.style.width = size + "px"; s.style.height = size + "px";
+    s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%";
+    s.style.animationDelay = (Math.random() * 3) + "s";
+    starsEl.appendChild(s);
+  }
+
+  const canvas = document.getElementById("fxCanvas");
+  const ctx = canvas.getContext("2d");
+  let particles = [], animId = null;
+  const resizeCanvas = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+  resizeCanvas(); window.addEventListener("resize", resizeCanvas);
+
+  function fireCrackers() {
+    const colors = ["#e6c265", "#f5df98", "#4ade80", "#38bdf8", "#f472b6", "#fb7185", "#ffffff"];
+    for (let burst = 0; burst < 3; burst++) {
+      const cx = (burst === 0 ? 0.25 : burst === 1 ? 0.5 : 0.75) * canvas.width;
+      const cy = (burst === 1 ? 0.3 : 0.42) * canvas.height;
+      for (let i = 0; i < 45; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = Math.random() * 7 + 2.5;
+        particles.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2, size: Math.random() * 6 + 3, color: colors[Math.floor(Math.random() * colors.length)], alpha: 1, gravity: 0.14 });
+      }
+    }
+    if (!animId) loopFx();
+  }
+  function loopFx() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = particles.filter(p => p.alpha > 0.02);
+    for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.alpha -= 0.014; ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); }
+    ctx.globalAlpha = 1;
+    animId = particles.length > 0 ? requestAnimationFrame(loopFx) : null;
+  }
+  function releaseBalloons() {
+    const layer = document.getElementById("balloonLayer");
+    const icons = ["🎈", "🎉", "✨", "🎈", "🎊", "🎈"];
+    for (let i = 0; i < 16; i++) {
+      const b = document.createElement("div"); b.className = "balloon"; b.textContent = icons[i % icons.length];
+      b.style.left = (Math.random() * 90 + 2) + "%";
+      const dur = Math.random() * 2.5 + 3.8;
+      b.style.animationDuration = dur + "s"; b.style.animationDelay = (Math.random() * 1.2) + "s";
+      layer.appendChild(b); setTimeout(() => b.remove(), (dur + 1.5) * 1000);
+    }
+  }
+  const triggerCelebration = () => { fireCrackers(); releaseBalloons(); setTimeout(fireCrackers, 900); };
+  const app = initializeApp({
     apiKey: "AIzaSyANk0qvlxnZYSs4IPjHzovEwPx62XyApvg",
     authDomain: "the-captain-s-library.firebaseapp.com",
     projectId: "the-captain-s-library",
@@ -52,14 +192,9 @@
     messagingSenderId: "180750809596",
     appId: "1:180750809596:web:540abdfc5fe63253259a79",
     measurementId: "G-ZXBJPTSFSY"
-  };
-
-  const app = initializeApp(firebaseConfig);
+  });
   const db = getFirestore(app);
 
-  // Setup UPI Link
-  const UPI_ID = "9649014344@nyes";
-  const PAYEE = "The Captain's Library";
   const params = new URLSearchParams(window.location.search);
   const amount = params.get("am") || "800";
   const note = params.get("tn") || "Library Fee";
@@ -69,48 +204,41 @@
   document.getElementById("noteTxt").textContent = note;
   if (seatParam) document.getElementById("seatInp").value = seatParam;
 
-  const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
-  document.getElementById("upiBtn").href = upiUrl;
+  const upiBtn = document.getElementById("upiBtn");
+  upiBtn.href = `upi://pay?pa=${encodeURIComponent("9649014344@nyes")}&pn=${encodeURIComponent("The Captain's Library")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
 
-  // Save UTR to Firestore
-  const saveBtn = document.getElementById("saveBtn");
+  const stepPay = document.getElementById("stepPay");
+  const stepUtr = document.getElementById("stepUtr");
+  const stepDone = document.getElementById("stepDone");
+  const showUtrView = () => { stepPay.classList.add("hidden"); stepDone.classList.add("hidden"); stepUtr.classList.remove("hidden"); if (document.getElementById("seatInp").value) document.getElementById("utrInp").focus(); };
+  const showPayView = () => { stepUtr.classList.add("hidden"); stepDone.classList.add("hidden"); stepPay.classList.remove("hidden"); };
+
+  upiBtn.addEventListener("click", () => setTimeout(showUtrView, 800));
+  document.getElementById("alreadyPaidBtn").addEventListener("click", showUtrView);
+  document.getElementById("backPayBtn").addEventListener("click", showPayView);
+  document.getElementById("replayFxBtn").addEventListener("click", triggerCelebration);
+
   const msgEl = document.getElementById("msg");
+  document.getElementById("pasteBtn").addEventListener("click", async () => {
+    msgEl.className = "";
+    try { const text = await navigator.clipboard.readText(); if (text) { document.getElementById("utrInp").value = text.trim(); msgEl.className = "ok"; msgEl.textContent = "UTR paste ho gaya! Ab Submit dabao."; } }
+    catch (e) { msgEl.className = "err"; msgEl.textContent = "Auto-paste allow nahi hua — box mein tap karke paste karo."; }
+  });
 
+  const saveBtn = document.getElementById("saveBtn");
   saveBtn.onclick = async () => {
     msgEl.className = "";
     const seat = document.getElementById("seatInp").value.trim();
     const utr = document.getElementById("utrInp").value.trim();
-
-    if (!seat || Number(seat) < 1 || Number(seat) > 72) {
-      msgEl.className = "err";
-      msgEl.textContent = "Sahi Seat Number (1–72) daalo.";
-      return;
-    }
-    if (utr.length < 6) {
-      msgEl.className = "err";
-      msgEl.textContent = "Sahi UTR / Reference Number daalo.";
-      return;
-    }
-
+    if (!seat || Number(seat) < 1 || Number(seat) > 72) { msgEl.className = "err"; msgEl.textContent = "Sahi Seat Number (1–72) daalo."; return; }
+    if (utr.length < 6) { msgEl.className = "err"; msgEl.textContent = "Sahi UTR / Reference Number daalo."; return; }
     try {
-      saveBtn.disabled = true;
-      msgEl.textContent = "Saving UTR...";
-      await setDoc(doc(db, "library", "seats"), {
-        full: {
-          [seat]: {
-            utr: utr
-          }
-        }
-      }, { merge: true });
-      msgEl.className = "ok";
-      msgEl.textContent = "✅ UTR Seat " + seat + " ke liye save ho gaya! Admin verify karke fee slip bhej denge.";
-      document.getElementById("utrInp").value = "";
-    } catch (e) {
-      msgEl.className = "err";
-      msgEl.textContent = "❌ Error: " + e.message;
-    } finally {
-      saveBtn.disabled = false;
-    }
+      saveBtn.disabled = true; msgEl.textContent = "Saving UTR...";
+      await setDoc(doc(db, "library", "seats"), { full: { [seat]: { utr: utr } } }, { merge: true });
+      document.getElementById("doneSummary").innerHTML = `Seat No.: <b>${seat}</b><br/>Amount: <b>₹${amount}</b><br/>Submitted UTR: <b>${utr}</b>`;
+      stepUtr.classList.add("hidden"); stepDone.classList.remove("hidden"); triggerCelebration();
+    } catch (e) { msgEl.className = "err"; msgEl.textContent = "❌ Error: " + e.message; }
+    finally { saveBtn.disabled = false; }
   };
 </script>
 </body>
