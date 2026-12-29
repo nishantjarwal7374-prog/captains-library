@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pay Fee - The Captain's Library</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #041013; color: #f5f2eb; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
+  .card { max-width: 380px; width: 100%; background: #09242a; border: 1.5px solid #e6c265; border-radius: 18px; padding: 22px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.6); }
+  h2 { color: #e6c265; margin: 0 0 4px; font-size: 20px; }
+  .sub { color: #b0c4c7; font-size: 12.5px; margin: 0 0 14px; }
+  .amt { font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 14px; }
+  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #f5df98, #cfa33f); color: #051417; font-weight: 700; font-size: 15px; text-decoration: none; box-sizing: border-box; cursor: pointer; }
+  .divider { height: 1px; background: rgba(230,194,101,0.25); margin: 18px 0; }
+  .form-title { font-size: 13px; font-weight: 700; color: #f7e5a8; margin-bottom: 10px; text-align: left; }
+  input { width: 100%; padding: 11px 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); background: #041013; color: #fff; font-size: 14px; box-sizing: border-box; outline: none; }
+  input:focus { border-color: #e6c265; }
+  .btn-submit { background: #10b981; color: #fff; }
+  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+  #msg { margin-top: 10px; font-size: 12.5px; font-weight: 600; min-height: 18px; }
+  .ok { color: #4ade80; }
+  .err { color: #f87171; }
+  .hint { margin-top: 8px; font-size: 11px; color: #8da5a8; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>The Captain's Library</h2>
+  <p class="sub" id="noteTxt">Monthly Library Fee</p>
+  <div class="amt" id="amtTxt">₹800</div>
+  <a class="btn" id="upiBtn" href="#">⚡ Open UPI App &amp; Pay</a>
+  <div class="hint">Payment karne ke baad neeche apna Seat No. aur 12-digit UTR submit karein.</div>
+
+  <div class="divider"></div>
+
+  <div class="form-title">Step 2: Confirm Payment (UTR)</div>
+  <input type="number" id="seatInp" placeholder="Seat Number (e.g. 24)" min="1" max="72" />
+  <input type="text" id="utrInp" placeholder="12-Digit UTR / Ref Number" maxlength="20" />
+  <button class="btn btn-submit" id="saveBtn">✅ Submit UTR</button>
+  <div id="msg"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyANk0qvlxnZYSs4IPjHzovEwPx62XyApvg",
+    authDomain: "the-captain-s-library.firebaseapp.com",
+    projectId: "the-captain-s-library",
+    storageBucket: "the-captain-s-library.firebasestorage.app",
+    messagingSenderId: "180750809596",
+    appId: "1:180750809596:web:540abdfc5fe63253259a79",
+    measurementId: "G-ZXBJPTSFSY"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Setup UPI Link
+  const UPI_ID = "9649014344@nyes";
+  const PAYEE = "The Captain's Library";
+  const params = new URLSearchParams(window.location.search);
+  const amount = params.get("am") || "800";
+  const note = params.get("tn") || "Library Fee";
+  const seatParam = params.get("seat") || "";
+
+  document.getElementById("amtTxt").textContent = "₹" + amount;
+  document.getElementById("noteTxt").textContent = note;
+  if (seatParam) document.getElementById("seatInp").value = seatParam;
+
+  const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
+  document.getElementById("upiBtn").href = upiUrl;
+
+  // Save UTR to Firestore
+  const saveBtn = document.getElementById("saveBtn");
+  const msgEl = document.getElementById("msg");
+
+  saveBtn.onclick = async () => {
+    msgEl.className = "";
+    const seat = document.getElementById("seatInp").value.trim();
+    const utr = document.getElementById("utrInp").value.trim();
+
+    if (!seat || Number(seat) < 1 || Number(seat) > 72) {
+      msgEl.className = "err";
+      msgEl.textContent = "Sahi Seat Number (1–72) daalo.";
+      return;
+    }
+    if (utr.length < 6) {
+      msgEl.className = "err";
+      msgEl.textContent = "Sahi UTR / Reference Number daalo.";
+      return;
+    }
+
+    try {
+      saveBtn.disabled = true;
+      msgEl.textContent = "Saving UTR...";
+      await setDoc(doc(db, "library", "seats"), {
+        full: {
+          [seat]: {
+            utr: utr
+          }
+        }
+      }, { merge: true });
+      msgEl.className = "ok";
+      msgEl.textContent = "✅ UTR Seat " + seat + " ke liye save ho gaya! Admin verify karke fee slip bhej denge.";
+      document.getElementById("utrInp").value = "";
+    } catch (e) {
+      msgEl.className = "err";
+      msgEl.textContent = "❌ Error: " + e.message;
+    } finally {
+      saveBtn.disabled = false;
+    }
+  };
+</script>
+</body>
+</html>
