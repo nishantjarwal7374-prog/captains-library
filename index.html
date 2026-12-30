@@ -2,377 +2,693 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>The Captain's Library — Live 72 Seats & Admin</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Captain's Library — Faridabad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Firebase v10 Compat CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     :root {
-      --bg: #041013; --card: #0b252a; --card-2: #0f3138;
-      --gold: #e6c265; --gold-dim: rgba(230, 194, 101, 0.25);
-      --text: #f5f2eb; --muted: #9cb3b7;
-      --ok: #22c55e; --warn: #f59e0b; --err: #ef4444; --wa: #25d366;
+      --bg-deep: #061619;
+      --bg-card: #0b2429;
+      --gold: #e6c265;
+      --gold-dim: rgba(230, 194, 101, 0.34);
+      --text: #f5f2eb;
+      --muted: #9cb3b7;
+      --fest-bg: radial-gradient(circle at 20% 10%, #0d2b32 0%, #061619 58%, #040f11 100%);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100dvh;
+      background: var(--fest-bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+      overflow-x: hidden;
+      transition: background 0.8s ease;
+    }
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background: radial-gradient(circle at top, #0d2b31 0%, var(--bg) 65%);
-      color: var(--text); min-height: 100vh; padding: 16px;
-      display: flex; justify-content: center; align-items: flex-start;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 3vw, 28px);
     }
-    .app-wrap { width: 100%; max-width: 520px; }
+    .bg-stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .star {
+      position: absolute; width: 2.5px; height: 2.5px; border-radius: 50%;
+      background: var(--gold); opacity: 0.35;
+      animation: twinkle 4.2s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.14; transform: scale(0.9); }
+      50% { opacity: 0.88; transform: scale(1.4); }
+    }
+    #festLayer { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+    .fest-emoji {
+      position: fixed; font-size: 20px; opacity: 0;
+      animation: festPop 5.2s ease-in-out infinite; user-select: none;
+    }
+    @keyframes festPop {
+      0% { transform: scale(0.5) translateY(8px); opacity: 0; }
+      25% { transform: scale(1.12) translateY(0); opacity: 0.72; }
+      65% { transform: scale(1) translateY(-8px); opacity: 0.55; }
+      100% { transform: scale(0.7) translateY(-16px); opacity: 0; }
+    }
+    .app-shell {
+      position: relative; z-index: 2;
+      width: clamp(320px, 94vw, 820px);
+      margin: auto;
+    }
+    .hero-border-wrap {
+      position: relative; border-radius: 24px; padding: 2px;
+      overflow: hidden; box-shadow: 0 22px 55px rgba(0, 0, 0, 0.58);
+    }
+    .hero-border-wrap::before {
+      content: ""; position: absolute; inset: -60%;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(230,194,101,0.92) 55deg, rgba(34,197,94,0.65) 110deg, transparent 165deg, transparent 180deg, rgba(230,194,101,0.88) 235deg, rgba(56,189,248,0.55) 290deg, transparent 345deg);
+      animation: borderSpin 6.5s linear infinite; z-index: 0;
+    }
+    @keyframes borderSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .hero-card {
-      background: linear-gradient(145deg, var(--card), #07191d);
-      border: 1px solid var(--gold-dim); border-radius: 18px;
-      padding: 20px 16px; text-align: center;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.45); margin-bottom: 14px;
+      position: relative; z-index: 1;
+      background: linear-gradient(160deg, rgba(11,36,41,0.96), rgba(6,22,25,0.98));
+      border-radius: 22px;
+      padding: clamp(18px, 3.2vw, 32px) clamp(14px, 3vw, 28px);
+      overflow: hidden;
     }
-    .brand-title { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--gold); font-weight: 700; margin-bottom: 4px; }
-    .brand-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .stat-box { background: var(--card-2); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 10px; text-align: left; }
-    .stat-title { font-size: 11px; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
-    .stat-line { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px; }
-    .btn-gold {
-      width: 100%; padding: 12px; border: none; border-radius: 12px;
-      background: linear-gradient(135deg, #f0d07c, #cfa33f);
-      color: #061518; font-weight: 700; font-size: 14px; cursor: pointer;
+    .hero-watermark {
+      position: absolute; right: -28px; bottom: -28px;
+      width: clamp(170px, 28vw, 260px); height: auto;
+      pointer-events: none; z-index: 0; opacity: 0.11;
+      animation: emblemSpinFloat 18s ease-in-out infinite;
     }
-    .btn-outline {
-      width: 100%; padding: 10px; margin-top: 8px;
-      border: 1px solid var(--gold-dim); border-radius: 12px;
-      background: transparent; color: var(--gold); font-weight: 600; font-size: 13px; cursor: pointer;
+    @keyframes emblemSpinFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.09; }
+      50% { transform: translateY(-8px) rotate(8deg) scale(1.05); opacity: 0.16; }
     }
-    .self-check-box {
-      margin-top: 12px; padding: 10px; background: rgba(6,24,27,0.7);
-      border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; text-align: left;
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .mini-logo-svg {
+      width: clamp(32px, 5vw, 44px); height: clamp(32px, 5vw, 44px); flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(230, 194, 101, 0.45));
+      animation: logoPulse 3.6s ease-in-out infinite;
     }
+    @keyframes logoPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.08) rotate(5deg); filter: drop-shadow(0 0 14px rgba(230,194,101,0.8)); }
+    }
+    .hero-content { position: relative; z-index: 2; }
+    .fest-banner {
+      display: none; text-align: center; font-size: 12px; font-weight: 700;
+      color: var(--gold); background: rgba(230, 194, 101, 0.12);
+      border: 1px solid var(--gold-dim); border-radius: 99px;
+      padding: 5px 14px; margin-bottom: 10px;
+    }
+    .fest-thought {
+      display: none; text-align: center; font-family: 'Playfair Display', serif;
+      font-style: italic; font-size: 12.5px; color: var(--muted);
+      margin-bottom: 14px; line-height: 1.45;
+    }
+    .hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .brand-title { font-family: 'Playfair Display', serif !important; font-size: clamp(20px, 3.8vw, 30px); color: var(--gold); }
+    .pill-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 99px;
+      background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #4ade80; font-size: 10.5px; font-weight: 700;
+    }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 99px; font-size: 10px; font-weight: 700;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24;
+    }
+    .sync-pill.online { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: dotBlink 1.5s infinite; }
+    @keyframes dotBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .admin-pill-btn {
+      background: rgba(230, 194, 101, 0.12); border: 1px solid var(--gold-dim);
+      color: var(--gold); padding: 8px 15px; border-radius: 99px;
+      font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .offer-strip {
+      display: none; background: rgba(230, 194, 101, 0.1);
+      border: 1px dashed var(--gold-dim); color: var(--gold);
+      border-radius: 12px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+      text-align: center; margin-bottom: 14px;
+    }
+    .offer-strip.show { display: block; }
+    .plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(8px, 2vw, 14px); margin-bottom: 16px; }
+    .plan-card {
+      background: rgba(7, 25, 29, 0.85); border: 1.5px solid rgba(230, 194, 101, 0.22);
+      border-radius: 15px; padding: clamp(12px, 2vw, 18px) 10px; cursor: pointer; text-align: center;
+    }
+    .plan-card.active { border-color: var(--gold); background: rgba(230, 194, 101, 0.12); }
+    .plan-name { font-size: clamp(13.5px, 2.2vw, 16px); font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .plan-stats-line { font-size: clamp(11px, 1.8vw, 12.5px); color: var(--muted); font-weight: 600; }
+    .c-avail { color: #4ade80; font-weight: 800; } .c-pend { color: #fbbf24; font-weight: 800; } .c-book { color: #f87171; font-weight: 800; }
+    .reserve-box {
+      background: rgba(7, 25, 29, 0.65); border: 1px solid rgba(230, 194, 101, 0.16);
+      border-radius: 16px; padding: clamp(16px, 3vw, 24px) 16px; text-align: center; margin-bottom: 14px;
+    }
+    .reserve-title { font-family: 'Playfair Display', serif !important; color: var(--gold); font-size: clamp(19px, 3vw, 24px); margin-bottom: 6px; }
+    .reserve-sub { font-size: clamp(11.5px, 1.8vw, 13px); color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #e6c265, #c99d3b);
+      color: #061619; border: none; border-radius: 13px; padding: clamp(11px, 2vw, 14px) 18px;
+      font-weight: 800; font-size: clamp(13px, 2vw, 15px); cursor: pointer; font-family: inherit !important;
+    }
+    .hero-footer { text-align: center; font-size: 11px; color: var(--muted); padding-top: 4px; line-height: 1.5; }
     .modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
-      z-index: 999; padding: 12px; overflow-y: auto; align-items: flex-start; justify-content: center;
+      display: none; position: fixed; inset: 0; background: rgba(2, 9, 11, 0.85);
+      backdrop-filter: blur(5px); z-index: 999; align-items: center; justify-content: center;
+      padding: 14px; overflow-y: auto;
     }
     .modal.show { display: flex; }
+    #editModal, #bookModal, #tempModal, #reAllotModal, #idCardModal, #feeSlipModal, #feeCheckModal { z-index: 1200; }
     .modal-box {
-      width: 100%; max-width: 500px; background: var(--card);
-      border: 1px solid var(--gold-dim); border-radius: 16px; padding: 14px; margin: auto;
+      width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--gold-dim);
+      border-radius: 20px; padding: 18px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; }
-    .modal-head h3 { font-family: 'Playfair Display', serif; color: var(--gold); font-size: 18px; }
-    .btn-close { background: #1a3b42; color: var(--text); border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .tab-btn {
-      flex: 1; min-width: 64px; padding: 7px 5px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.1); background: var(--card-2);
-      color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(230, 194, 101, 0.16);
     }
-    .tab-btn.active { background: var(--gold); color: #061518; border-color: var(--gold); }
-    .row-label { font-size: 11px; color: var(--gold); font-weight: 700; margin: 10px 0 6px; }
-    .seat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-    .seat { padding: 9px 0; text-align: center; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
-    .seat.avail { background: rgba(34,197,94,0.18); color: #4ade80; border-color: rgba(34,197,94,0.4); }
-    .seat.pend { background: rgba(245,158,11,0.2); color: #fbbf24; border-color: rgba(245,158,11,0.45); }
-    .seat.booked { background: rgba(239,68,68,0.2); color: #f87171; border-color: rgba(239,68,68,0.45); }
-    .legend { display: flex; justify-content: center; gap: 12px; font-size: 11px; margin-bottom: 8px; color: var(--muted); }
-    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-    .lbl { display: block; font-size: 11px; color: var(--muted); margin: 6px 0 3px; }
+    .modal-head h3 { font-family: 'Playfair Display', serif !important; color: var(--gold); font-size: 20px; }
+    .close-circle {
+      width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--gold-dim);
+      background: rgba(255,255,255,0.06); color: var(--text); cursor: pointer;
+    }
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+    .row-label { font-size: 11.5px; font-weight: 700; color: var(--gold); margin: 10px 0 6px; }
+    .seat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+    .seat { border-radius: 9px; padding: 9px 0; text-align: center; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .seat.avail { background: rgba(34, 197, 94, 0.14); border: 1px solid #22c55e; color: #86efac; }
+    .seat.pend  { background: rgba(245, 158, 11, 0.18); border: 1px solid #f59e0b; color: #fde68a; }
+    .seat.booked{ background: rgba(239, 68, 68, 0.18); border: 1px solid #ef4444; color: #fca5a5; }
+    .lbl { display: block; font-size: 11px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
     .inp {
-      width: 100%; padding: 9px 10px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.14); background: #06181b;
-      color: var(--text); font-size: 13px; margin-bottom: 6px;
+      width: 100%; background: #07191d; border: 1px solid rgba(230, 194, 101, 0.24);
+      color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 13px;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
     }
-    .toast { display: none; padding: 8px 10px; border-radius: 8px; font-size: 12px; margin-bottom: 8px; font-weight: 600; }
+    .inp:focus { outline: none; border-color: var(--gold); }
+    .form-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .toast { display: none; font-size: 12px; padding: 8px 12px; border-radius: 10px; margin: 8px 0; font-weight: 600; }
     .toast.show { display: block; }
-    .toast.success { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
-    .toast.error { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
-    .req-card { background: var(--card-2); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px; line-height: 1.5; }
+    .toast.success { background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+    .toast.error   { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .tab-bar, .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .tab-btn, .pill {
+      background: #07191d; border: 1px solid rgba(230, 194, 101, 0.22);
+      color: var(--muted); padding: 6px 11px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active, .pill.active { background: var(--gold); color: #061619; border-color: var(--gold); }
+    .panel-card { background: #07191d; border: 1px solid rgba(230, 194, 101, 0.18); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.5; }
+    .seat-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #07191d; border: 1px solid rgba(230,194,101,0.14); border-radius: 11px;
+      padding: 9px 11px; margin-bottom: 7px; font-size: 12px;
+    }
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .btn-sm { flex: 1; min-width: 68px; padding: 7px 6px; border: none; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .btn-ok { background: var(--ok); color: #052e16; }
-    .btn-warn { background: var(--warn); color: #2a1802; }
-    .btn-no { background: var(--err); color: #fff; }
-    .btn-wa { background: var(--wa); color: #052e16; }
-    .seat-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
-    .detail-kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); font-size: 12px; }
-    .detail-kv span:first-child { color: var(--muted); }
-    .detail-kv span:last-child { font-weight: 600; text-align: right; }
+    .btn-act { border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-ok { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.45); }
+    .btn-no { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .btn-gold { background: rgba(230,194,101,0.2); color: var(--gold); border: 1px solid var(--gold-dim); }
+    .btn-blue { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
+    .badge { display: inline-block; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-left: 4px; }
+    .b-avail, .b-clear { background: #16a34a; color: #fff; } .b-pend { background: #f59e0b; color: #061619; }
+    .b-due { background: #ef4444; color: #fff; } .b-free { background: #38bdf8; color: #061619; }
+    .kv-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed rgba(230,194,101,0.14); font-size: 12px; }
+    .rev-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .rev-stat { background: rgba(11,36,41,0.75); border: 1px solid rgba(230,194,101,0.18); border-radius: 10px; padding: 10px; text-align: center; }
+    .rev-stat small { display: block; font-size: 10px; color: var(--muted); } .rev-stat b { font-size: 17px; color: var(--gold); }
+    @media (max-width: 560px) { .form-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="app-wrap">
-    <div class="hero-card">
-      <div class="brand-title">The Captain's Library</div>
-      <div class="brand-sub">72 Peaceful Study Seats · Live Availability & Booking</div>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-title">FULL DAY (₹800/mo)</div>
-          <div class="stat-line"><span>Available</span><b id="fAvail" style="color:#4ade80">72</b></div>
-          <div class="stat-line"><span>Pending</span><b id="fPend" style="color:#fbbf24">0</b></div>
-          <div class="stat-line"><span>Booked</span><b id="fBook" style="color:#f87171">0</b></div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-title">HALF DAY (₹500/mo)</div>
-          <div class="stat-line"><span>Available</span><b id="hAvail" style="color:#4ade80">72</b></div>
-          <div class="stat-line"><span>Pending</span><b id="hPend" style="color:#fbbf24">0</b></div>
-          <div class="stat-line"><span>Booked</span><b id="hBook" style="color:#f87171">0</b></div>
-        </div>
-      </div>
-      <button class="btn-gold" id="openMapBtn">View Live 72 Seats & Book</button>
-      <button class="btn-outline" id="openAdminBtn">Admin Panel Login</button>
+  <div class="bg-stars" id="bgStars"></div>
+  <div id="festLayer"></div>
 
-      <!-- STUDENT SELF-CHECK FEE STATUS -->
-      <div class="self-check-box">
-        <div style="font-size:11px;color:var(--gold);font-weight:700;margin-bottom:5px">Check My Fee Status (Students)</div>
-        <div style="display:flex;gap:6px">
-          <input class="inp" id="selfPhoneInp" type="tel" maxlength="10" placeholder="10-digit WhatsApp no." style="margin:0;flex:1" />
-          <button class="btn-sm btn-ok" style="flex:0 0 auto;padding:0 12px" onclick="checkMyStatus()">Check</button>
+  <div class="app-shell">
+    <div class="hero-border-wrap">
+      <section class="hero-card">
+        <svg class="hero-watermark" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g stroke="#e6c265" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="120" cy="126" r="76" stroke-opacity="0.7" />
+            <circle cx="120" cy="126" r="56" stroke-opacity="0.45" />
+            <circle cx="120" cy="126" r="14" />
+            <line x1="120" y1="30" x2="120" y2="222" />
+            <line x1="24" y1="126" x2="216" y2="126" />
+            <path d="M84 62 L94 36 L120 54 L146 36 L156 62 Z" fill="rgba(230,194,101,0.14)" />
+            <path d="M72 152 Q96 138 120 154 Q144 138 168 152 L168 184 Q144 170 120 186 Q96 170 72 184 Z" fill="rgba(230,194,101,0.12)" />
+          </g>
+        </svg>
+
+        <div class="hero-content">
+          <div class="fest-banner" id="festBanner"></div>
+          <div class="fest-thought" id="festThought"></div>
+
+          <div class="hero-head">
+            <div>
+              <div class="brand-row">
+                <svg class="mini-logo-svg" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <g stroke="#e6c265" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="120" cy="126" r="82" stroke-opacity="0.85" />
+                    <circle cx="120" cy="126" r="22" fill="rgba(230,194,101,0.22)" />
+                    <line x1="120" y1="22" x2="120" y2="230" />
+                    <line x1="16" y1="126" x2="224" y2="126" />
+                    <path d="M80 62 L92 30 L120 50 L148 30 L160 62 Z" fill="#e6c265" />
+                  </g>
+                </svg>
+                <div class="brand-title">The Captain's Library</div>
+              </div>
+              <div class="pill-line">
+                <div class="live-pill"><span class="live-dot"></span><span id="liveTimeLbl">Live</span></div>
+                <div class="sync-pill" id="syncPillHero">Offline (Local)</div>
+              </div>
+            </div>
+            <button class="admin-pill-btn" onclick="openAdminModal()">Admin</button>
+          </div>
+
+          <div class="offer-strip" id="publicOfferBanner"></div>
+
+          <div class="plan-grid">
+            <div class="plan-card active" id="heroPlanFull" onclick="selectHeroPlan('full')">
+              <div class="plan-name" id="fullTitleLbl">Full Day</div>
+              <div class="plan-stats-line">Avail: <span class="c-avail" id="fAvail">72</span> · Pend: <span class="c-pend" id="fPend">0</span> · Book: <span class="c-book" id="fBook">0</span></div>
+            </div>
+            <div class="plan-card" id="heroPlanHalf" onclick="selectHeroPlan('half')">
+              <div class="plan-name" id="halfTitleLbl">Half Day</div>
+              <div class="plan-stats-line">Avail: <span class="c-avail" id="hAvail">72</span> · Pend: <span class="c-pend" id="hPend">0</span> · Book: <span class="c-book" id="hBook">0</span></div>
+            </div>
+          </div>
+
+          <div class="reserve-box">
+            <div class="reserve-title">Reserve Your Quiet Desk</div>
+            <div class="reserve-sub">View live seat availability across 4 rows (72 seats) and send your booking request directly to the Admin.</div>
+            <button class="btn-primary" onclick="openSeatMapModal()">Check Seats (72 Live Map)</button>
+          </div>
+
+          <div class="hero-footer">H-114, Shiv Durga Vihar, Lakkadpur, Faridabad, Haryana-121009 · +91 96490 14344</div>
         </div>
-        <div id="selfCheckResult" style="font-size:12px;margin-top:6px;display:none"></div>
-      </div>
+      </section>
     </div>
   </div>
-  <!-- LIVE SEAT MAP MODAL -->
-  <div class="modal" id="mapModal">
+  <div class="modal" id="seatMapModal">
     <div class="modal-box">
-      <div class="modal-head"><h3>Live Seat Map (72 Seats)</h3><button class="btn-close" onclick="closeModal('mapModal')">Close</button></div>
-      <div class="tabs">
-        <button class="tab-btn active" id="tabFull" onclick="switchMapPlan('full')">Full Day</button>
-        <button class="tab-btn" id="tabHalf" onclick="switchMapPlan('half')">Half Day</button>
+      <div class="modal-head">
+        <h3 id="mapModalTitle">✦ 72 Live Seat Map</h3>
+        <button class="close-circle" onclick="closeModal('seatMapModal')">✕</button>
+      </div>
+      <div class="pill-row">
+        <button class="pill active" id="mapTabFull" onclick="selectHeroPlan('full'); renderSeats();">Full Day</button>
+        <button class="pill" id="mapTabHalf" onclick="selectHeroPlan('half'); renderSeats();">Half Day</button>
       </div>
       <div class="legend">
-        <span><i class="dot" style="background:#4ade80"></i>Available</span>
-        <span><i class="dot" style="background:#fbbf24"></i>Pending</span>
-        <span><i class="dot" style="background:#f87171"></i>Booked</span>
+        <span><i style="background:#22c55e"></i>Available</span>
+        <span><i style="background:#f59e0b"></i>Pending</span>
+        <span><i style="background:#ef4444"></i>Booked</span>
       </div>
       <div id="seatMapContainer"></div>
     </div>
   </div>
 
-  <!-- STUDENT BOOKING MODAL -->
-  <div class="modal" id="bookModal">
-    <div class="modal-box">
-      <div class="modal-head"><h3 id="bookTitle">Book Seat</h3><button class="btn-close" onclick="closeModal('bookModal')">Close</button></div>
-      <div id="bookInfo" style="font-size:12px;color:var(--gold);margin-bottom:8px;font-weight:600"></div>
-      <div class="toast" id="bookToast"></div>
-      <label class="lbl">Student Full Name *</label><input class="inp" id="bName" placeholder="e.g. Rahul Sharma" />
-      <label class="lbl">Father's Name</label><input class="inp" id="bFather" placeholder="Father's Name" />
-      <label class="lbl">WhatsApp Number (10 digits) *</label><input class="inp" id="bPhone" type="tel" maxlength="10" placeholder="9876543210" />
-      <label class="lbl">Full Address</label><input class="inp" id="bAddr" placeholder="Address / Landmark" />
-      <label class="lbl">Joining Date</label><input class="inp" id="bDate" type="date" />
-      <label class="lbl">UPI Transaction ID / UTR (if paid)</label><input class="inp" id="bUtr" placeholder="Optional UTR number" />
-      <button class="btn-gold" id="submitBookBtn" style="margin-top:6px">Submit Booking Request</button>
+  <div class="modal" id="feeCheckModal">
+    <div class="modal-box" style="max-width:440px">
+      <div class="modal-head">
+        <h3 id="fcTitle">Seat Fee Check</h3>
+        <button class="close-circle" onclick="closeModal('feeCheckModal')">✕</button>
+      </div>
+      <label class="lbl" style="margin-top:0">Registered 10-digit WhatsApp Number</label>
+      <input class="inp" id="fcPhoneInp" type="tel" maxlength="10" placeholder="e.g. 9876543210" />
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn-primary" style="padding:10px" onclick="verifySeatFee()">Verify &amp; Open Seat</button>
+      </div>
+      <div id="fcResult" style="margin-top:12px"></div>
     </div>
   </div>
-  <!-- ADMIN MODAL -->
+
+  <div class="modal" id="bookModal">
+    <div class="modal-box" style="max-width:480px">
+      <div class="modal-head">
+        <h3 id="bookTitle">Book Seat</h3>
+        <button class="close-circle" onclick="closeModal('bookModal')">✕</button>
+      </div>
+      <div id="bookInfo" style="font-size:12px;color:var(--gold);margin-bottom:8px"></div>
+      <div class="toast" id="bookToast"></div>
+      <div class="form-2">
+        <div><label class="lbl">Student Name *</label><input class="inp" id="bName" /></div>
+        <div><label class="lbl">Father's Name</label><input class="inp" id="bFather" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">WhatsApp Number *</label><input class="inp" id="bPhone" type="tel" maxlength="10" /></div>
+        <div><label class="lbl">Join Date (DD-MM-YYYY)</label><input class="inp" id="bDate" type="text" maxlength="10" placeholder="DD-MM-YYYY" oninput="autoDMY(this)" /></div>
+      </div>
+      <label class="lbl">Address</label><input class="inp" id="bAddr" />
+      <label class="lbl">UPI Ref / UTR (optional)</label><input class="inp" id="bUtr" />
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn-primary" style="padding:11px" onclick="submitBooking()">Submit Seat Request</button>
+      </div>
+    </div>
+  </div>
   <div class="modal" id="adminModal">
     <div class="modal-box">
-      <div class="modal-head"><h3>Admin Panel</h3><button class="btn-close" id="closeAdminBtn">Close</button></div>
+      <div class="modal-head">
+        <h3>Admin Panel</h3>
+        <button class="close-circle" onclick="closeModal('adminModal')">✕</button>
+      </div>
       <div class="toast" id="adminToast"></div>
 
-      <div id="adminSetupView" style="display:none">
-        <p style="font-size:12px;color:var(--muted);margin-bottom:8px">First time setup: apna Owner email aur password banayein.</p>
-        <label class="lbl">Owner Email</label><input class="inp" id="setupEmail" type="email" placeholder="owner@gmail.com" />
-        <label class="lbl">Password (min 4 chars)</label><input class="inp" id="setupPass" type="password" placeholder="••••" />
-        <button class="btn-gold" id="saveSetupBtn">Create Owner Account</button>
-      </div>
-
-      <div id="adminLoginView" style="display:none">
-        <label class="lbl">Admin Email</label><input class="inp" id="loginEmail" type="email" placeholder="admin@gmail.com" />
-        <label class="lbl">Password</label><input class="inp" id="loginPass" type="password" placeholder="••••" />
-        <button class="btn-gold" id="loginAdminBtn">Login to Dashboard</button>
-        <div class="btn-row">
-          <button class="btn-sm btn-warn" id="forgotPassBtn">Forgot Password?</button>
-          <button class="btn-sm" style="background:#1a3b42;color:var(--text)" id="switchEmailBtn">Switch Email</button>
+      <div id="adminLoginView">
+        <label class="lbl">Admin Email</label>
+        <input class="inp" id="loginEmail" type="email" value="meenapradeep561@gmail.com" />
+        <label class="lbl">Password</label>
+        <input class="inp" id="loginPass" type="password" placeholder="Enter password" />
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn-primary" style="padding:11px" onclick="loginAdmin()">Login to Dashboard</button>
         </div>
-        <div id="resetInfoBox" style="display:none;font-size:11px;color:#fbbf24;margin-top:8px;padding:8px;background:rgba(245,158,11,0.12);border-radius:8px"></div>
+        <div id="lockWarn" style="font-size:11px;color:#fca5a5;margin-top:8px"></div>
       </div>
 
       <div id="adminDashView" style="display:none">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
-          <span>Admin: <b id="activeAdminLbl" style="color:var(--gold)"></b></span>
-          <button class="btn-sm btn-no" style="flex:0 0 auto;padding:3px 8px" onclick="logoutAdmin()">Logout</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:11px;color:var(--muted);flex-wrap:wrap;gap:6px">
+          <span id="activeAdminLbl"></span>
+          <span style="display:flex;align-items:center;gap:6px">
+            <span class="sync-pill" id="syncPillAdmin">Offline (Local)</span>
+            <button class="btn-act btn-no" onclick="logoutAdmin()">Logout</button>
+          </span>
         </div>
-        <div class="tabs">
-          <button class="tab-btn active" onclick="switchAdminTab('req', this)">Req (<span id="reqCount">0</span>)</button>
-          <button class="tab-btn" onclick="switchAdminTab('seats', this)">Seats</button>
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchAdminTab('seats', this)">All 72</button>
           <button class="tab-btn" onclick="switchAdminTab('records', this)">Records</button>
           <button class="tab-btn" onclick="switchAdminTab('revenue', this)">Revenue</button>
-          <button class="tab-btn" onclick="switchAdminTab('temp', this)">Temp (<span id="tempCount">0</span>)</button>
-          <button class="tab-btn" onclick="switchAdminTab('past', this)">Past (<span id="pastCount">0</span>)</button>
+          <button class="tab-btn" onclick="switchAdminTab('temp', this)">Temp</button>
+          <button class="tab-btn" onclick="switchAdminTab('past', this)">Past</button>
           <button class="tab-btn" onclick="switchAdminTab('settings', this)">Settings</button>
         </div>
 
-        <div id="aTab-req"><div id="pendingReqList"></div></div>
-
-        <div id="aTab-seats" style="display:none">
-          <div class="tabs">
-            <button class="tab-btn active" id="aSeatFullBtn" onclick="switchAdminSeatPlan('full')">Full Day</button>
-            <button class="tab-btn" id="aSeatHalfBtn" onclick="switchAdminSeatPlan('half')">Half Day</button>
+        <div id="aTab-seats">
+          <div class="pill-row">
+            <button class="pill active" id="ap-full" onclick="setAdminPlan('full')">Full Day</button>
+            <button class="pill" id="ap-half" onclick="setAdminPlan('half')">Half Day</button>
+          </div>
+          <input class="inp" id="seatSearch" placeholder="Search Seat #, Name or Phone..." oninput="renderAdminSeats()" />
+          <div class="pill-row">
+            <button class="pill active" id="sf-all" onclick="setSeatFilter('all')">All</button>
+            <button class="pill" id="sf-booked" onclick="setSeatFilter('booked')">Booked</button>
+            <button class="pill" id="sf-pending" onclick="setSeatFilter('pending')">Pending</button>
+            <button class="pill" id="sf-due" onclick="setSeatFilter('due')">Baki (Due)</button>
+            <button class="pill" id="sf-free" onclick="setSeatFilter('free')">Free</button>
           </div>
           <div id="adminSeatList"></div>
         </div>
 
         <div id="aTab-records" style="display:none">
-          <div class="tabs" style="margin-bottom:8px">
-            <button class="tab-btn active" id="recFilterAll" onclick="setRecFilter('all')">All Students</button>
-            <button class="tab-btn" id="recFilterDue" onclick="setRecFilter('due')">Due Only</button>
+          <input class="inp" id="recSearch" placeholder="Search booked student..." oninput="renderRecords()" />
+          <div class="pill-row">
+            <button class="pill active" id="rf-all" onclick="setRecFilter('all')">All Booked</button>
+            <button class="pill" id="rf-due" onclick="setRecFilter('due')">Due Only</button>
           </div>
-          <input class="inp" id="recSearch" placeholder="Search name, phone or seat #..." oninput="renderRecords()" />
           <div id="recordsList"></div>
         </div>
-        <!-- REVENUE, EXPENSE & NET PROFIT TAB -->
-        <div id="aTab-revenue" style="display:none">
-          <div class="req-card" style="background:linear-gradient(145deg,#0f3138,#07191d);border-color:var(--gold-dim);padding:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <b style="font-family:'Playfair Display',serif;color:var(--gold);font-size:15px">Monthly Revenue Summary</b>
-              <span id="revMonthLbl" style="font-size:11px;color:var(--muted)"></span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-              <div class="stat-box" style="margin:0;text-align:center"><div style="font-size:10px;color:var(--muted)">EXPECTED</div><b id="rExpected" style="color:var(--gold);font-size:15px">₹0</b></div>
-              <div class="stat-box" style="margin:0;text-align:center"><div style="font-size:10px;color:var(--muted)">COLLECTION %</div><b id="rPercent" style="color:#38bdf8;font-size:15px">0%</b></div>
-              <div class="stat-box" style="margin:0;text-align:center"><div style="font-size:10px;color:var(--muted)">COLLECTED</div><b id="rCollected" style="color:#4ade80;font-size:15px">₹0</b></div>
-              <div class="stat-box" style="margin:0;text-align:center"><div style="font-size:10px;color:var(--muted)">PENDING</div><b id="rPending" style="color:#f87171;font-size:15px">₹0</b></div>
-              <div class="stat-box" style="margin:0;text-align:center"><div style="font-size:10px;color:var(--muted)">TOTAL EXPENSES</div><b id="rExpenses" style="color:#fbbf24;font-size:15px">₹0</b></div>
-              <div class="stat-box" style="margin:0;text-align:center"><div style="font-size:10px;color:var(--muted)">NET PROFIT</div><b id="rNetProfit" style="color:#4ade80;font-size:15px">₹0</b></div>
-            </div>
-            <div style="background:#06181b;border-radius:99px;height:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);margin-bottom:8px">
-              <div id="rProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#e6c265);transition:width 0.4s"></div>
-            </div>
-            <div id="rBreakdown" style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"></div>
-            <div class="btn-row" style="margin-top:10px">
-              <button class="btn-sm btn-ok" onclick="exportRevenueCsv()">Download Report CSV</button>
-              <button class="btn-sm btn-wa" onclick="shareRevenueSummaryWa()">Share Summary WA</button>
-            </div>
-          </div>
 
-          <div class="req-card" style="margin-top:8px">
-            <div style="font-size:11px;color:var(--gold);font-weight:700;margin-bottom:6px">Add Library Expense (Bijli, Wi-Fi, Rent)</div>
-            <div style="display:flex;gap:6px">
-              <input class="inp" id="expTitle" placeholder="Expense name" style="margin:0;flex:1.4" />
-              <input class="inp" id="expAmt" type="number" placeholder="₹ Amt" style="margin:0;flex:0.8" />
-              <button class="btn-sm btn-warn" style="flex:0 0 auto;padding:0 12px" onclick="addExpense()">+ Add</button>
+        <div id="aTab-revenue" style="display:none">
+          <div class="pill-row">
+            <button class="pill active" id="revModeMonth" onclick="setRevMode('month')">Monthly</button>
+            <button class="pill" id="revModeAll" onclick="setRevMode('all')">All Time</button>
+          </div>
+          <div id="revMonthPickWrap" style="margin-bottom:8px">
+            <input class="inp" type="text" id="revMonthPicker" maxlength="7" placeholder="MM-YYYY" oninput="autoMY(this); renderRevenue();" />
+          </div>
+          <div class="panel-card">
+            <div style="display:flex;justify-content:space-between;color:var(--gold);font-weight:700">
+              <span id="revCardTitle">Monthly Summary</span><span id="revMonthLbl"></span>
             </div>
+            <div class="rev-grid">
+              <div class="rev-stat"><small>Expected</small><b id="rExpected">₹0</b></div>
+              <div class="rev-stat"><small>Collected</small><b id="rCollected" style="color:#4ade80">₹0</b></div>
+              <div class="rev-stat"><small>Pending Due</small><b id="rPending" style="color:#f87171">₹0</b></div>
+              <div class="rev-stat"><small>Expenses</small><b id="rExpenses" style="color:#fbbf24">₹0</b></div>
+            </div>
+            <div class="kv-row"><span>Net Profit</span><span id="rNetProfit" style="color:#4ade80">₹0</span></div>
+            <div class="btn-row"><button class="btn-act btn-gold" onclick="exportRevenueCsv()">Export CSV</button></div>
+          </div>
+          <div class="panel-card">
+            <div style="color:var(--gold);font-weight:700;margin-bottom:6px">Add Expense</div>
+            <div class="form-2">
+              <input class="inp" id="expTitle" placeholder="Expense title" />
+              <input class="inp" id="expAmt" type="number" placeholder="Amount (₹)" />
+            </div>
+            <div class="btn-row"><button class="btn-act btn-ok" onclick="addExpense()">+ Add Expense</button></div>
             <div id="expenseList" style="margin-top:8px"></div>
           </div>
-
-          <div style="font-size:11px;color:var(--gold);font-weight:700;margin:10px 0 6px">Pending Fee Students (<span id="rDueCount">0</span>)</div>
-          <div id="revenueDueList"></div>
         </div>
-
         <div id="aTab-temp" style="display:none">
-          <button class="btn-gold" style="margin-bottom:8px;padding:9px;font-size:12px" onclick="openTempModal()">+ Add Temp Student</button>
+          <button class="btn-act btn-ok" style="margin-bottom:8px" onclick="openTempModal()">+ Add Temp Student</button>
           <div id="tempList"></div>
         </div>
 
         <div id="aTab-past" style="display:none">
-          <input class="inp" id="pastSearch" placeholder="Search archived student..." oninput="renderPastStudents()" />
+          <input class="inp" id="pastSearch" placeholder="Search past student..." oninput="renderPastStudents()" style="margin-bottom:8px" />
           <div id="pastList"></div>
         </div>
 
         <div id="aTab-settings" style="display:none">
-          <div class="req-card" style="text-align:center">
-            <div style="font-size:11px;color:var(--gold);font-weight:700;margin-bottom:6px">Entry Desk / Gate QR Code</div>
-            <img id="siteQrImg" alt="QR Code" style="width:150px;height:150px;border-radius:10px;background:#fff;padding:6px;margin-bottom:6px" />
-            <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Students scan karke seedha live 72 seats dekh sakte hain</div>
-            <a id="downloadQrLink" class="btn-sm btn-ok" style="display:inline-block;text-decoration:none;padding:6px 12px" download="Captains_Library_QR.png">Download QR</a>
+          <div class="panel-card">
+            <div style="color:var(--gold);font-weight:700;margin-bottom:6px">Festival Theme &amp; Live Background</div>
+            <label class="lbl" style="margin-top:0">Mode</label>
+            <select class="inp" id="festModeSel" onchange="saveFestSettings()">
+              <option value="auto">Auto (All Indian Festivals · 7 Days Before)</option>
+              <option value="manual">Manual Festival Select</option>
+              <option value="off">OFF (Normal Mode)</option>
+            </select>
+            <label class="lbl">Select Festival</label>
+            <select class="inp" id="festManualSel" onchange="saveFestSettings()"></select>
+            <div id="festStatusTxt" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
           </div>
-          <label class="lbl">Full Day Fee (₹/mo)</label><input class="inp" id="feeFullInp" type="number" />
-          <label class="lbl">Half Day Fee (₹/mo)</label><input class="inp" id="feeHalfInp" type="number" />
-          <label class="lbl">Temp Half-Day Fee (₹/mo)</label><input class="inp" id="feeTempInp" type="number" />
-          <label class="lbl">UPI ID</label><input class="inp" id="upiIdInp" />
-          <label class="lbl">UPI Display Name</label><input class="inp" id="upiNameInp" />
-          <button class="btn-gold" id="saveFeesBtn" style="padding:9px;font-size:12px;margin-bottom:10px">Save Fees & UPI</button>
-          <label class="lbl">Change My Password</label><input class="inp" id="newMyPass" type="password" placeholder="New password (min 4 chars)" />
-          <button class="btn-sm btn-warn" id="changePassBtn" style="width:100%;margin-bottom:10px">Update Password</button>
-          <label class="lbl">Add Co-Admin</label>
-          <input class="inp" id="coEmail" type="email" placeholder="coadmin@gmail.com" />
-          <input class="inp" id="coPass" type="password" placeholder="Password" />
-          <button class="btn-sm btn-ok" id="addCoBtn" style="width:100%;margin-bottom:8px">Add Co-Admin</button>
-          <div id="coAdminList" style="margin-bottom:10px"></div>
-          <div class="btn-row">
-            <button class="btn-sm btn-warn" id="exportBackupBtn">Export Backup</button>
-            <button class="btn-sm btn-no" id="resetAllBtn">Reset 72 Seats</button>
+
+          <div class="panel-card">
+            <div style="color:var(--gold);font-weight:700;margin-bottom:6px">Update Fees &amp; UPI Settings</div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px;cursor:pointer">
+              <input type="checkbox" id="showFeesPublicChk" /> Show Fee Rates Publicly on Site
+            </label>
+            <div class="form-2">
+              <div><label class="lbl">Full Day (₹/mo)</label><input class="inp" id="feeFullInp" type="number" /></div>
+              <div><label class="lbl">Half Day (₹/mo)</label><input class="inp" id="feeHalfInp" type="number" /></div>
+            </div>
+            <label class="lbl">Temporary Half-Day (₹/mo)</label><input class="inp" id="feeTempInp" type="number" />
+            <div class="form-2">
+              <div><label class="lbl">UPI ID</label><input class="inp" id="upiIdInp" /></div>
+              <div><label class="lbl">Account Name</label><input class="inp" id="upiNameInp" /></div>
+            </div>
+            <label class="lbl">Public Offer Banner Text (optional)</label>
+            <input class="inp" id="offerTxtInp" placeholder="e.g. First month ₹100 off!" />
+            <div class="btn-row"><button class="btn-primary" style="padding:10px;margin-top:6px" onclick="saveFeesSettings()">Save Fees &amp; UPI</button></div>
+          </div>
+
+          <div class="panel-card">
+            <div style="color:var(--gold);font-weight:700;margin-bottom:6px">Change My Password (SHA-256 Encrypted)</div>
+            <input class="inp" id="newMyPass" type="password" placeholder="New Password (min 6 chars)" />
+            <div class="btn-row"><button class="btn-primary" style="padding:10px;margin-top:6px" onclick="changeMyPassword()">Update Password</button></div>
+          </div>
+
+          <div class="panel-card">
+            <div style="color:var(--gold);font-weight:700;margin-bottom:6px">Add Co-Admin</div>
+            <input class="inp" id="coEmail" placeholder="Co-Admin Email" style="margin-bottom:8px" />
+            <input class="inp" id="coPass" type="password" placeholder="Co-Admin Password (min 6 chars)" />
+            <div class="btn-row"><button class="btn-primary" style="background:#22c55e;color:#041209;padding:10px;margin-top:6px" onclick="addCoAdmin()">Add Co-Admin</button></div>
+            <div id="coAdminList" style="margin-top:8px"></div>
+          </div>
+
+          <div class="panel-card">
+            <div style="color:var(--gold);font-weight:700;margin-bottom:6px">Backup &amp; Restore</div>
+            <div class="btn-row">
+              <button class="btn-act btn-gold" onclick="exportBackup()">Export JSON Backup</button>
+              <label class="btn-act btn-blue" style="cursor:pointer">Import JSON<input type="file" accept=".json" style="display:none" onchange="importBackup(event)" /></label>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <!-- EDIT STUDENT MODAL -->
-  <div class="modal" id="editModal"><div class="modal-box">
-    <div class="modal-head"><h3 id="editTitle">Edit Student</h3><button class="btn-close" onclick="closeModal('editModal')">Close</button></div>
-    <div class="toast" id="editToast"></div>
-    <label class="lbl">Student Name</label><input class="inp" id="eName" />
-    <label class="lbl">Father's Name</label><input class="inp" id="eFather" />
-    <label class="lbl">WhatsApp Number</label><input class="inp" id="ePhone" type="tel" maxlength="10" />
-    <label class="lbl">Address</label><input class="inp" id="eAddr" />
-    <label class="lbl">Joining Date</label><input class="inp" id="eDate" type="date" />
-    <label class="lbl">Custom Monthly Fee (blank = default, 0 = FREE)</label><input class="inp" id="eCustomFee" type="number" placeholder="Optional" />
-    <label class="lbl">Paid Months</label><input class="inp" id="ePaidMo" type="number" min="0" />
-    <button class="btn-gold" id="saveEditBtn">Save Changes</button>
-  </div></div>
-
-  <!-- TEMP STUDENT MODAL -->
-  <div class="modal" id="tempModal"><div class="modal-box">
-    <div class="modal-head"><h3>Add Temp Student</h3><button class="btn-close" onclick="closeModal('tempModal')">Close</button></div>
-    <div class="toast" id="tempToast"></div>
-    <label class="lbl">Student Name *</label><input class="inp" id="tName" />
-    <label class="lbl">Father's Name</label><input class="inp" id="tFather" />
-    <label class="lbl">WhatsApp Number *</label><input class="inp" id="tPhone" type="tel" maxlength="10" />
-    <label class="lbl">Address</label><input class="inp" id="tAddr" />
-    <label class="lbl">Joining Date</label><input class="inp" id="tDate" type="date" />
-    <label class="lbl">Custom Fee (optional)</label><input class="inp" id="tCustomFee" type="number" placeholder="Default ₹500" />
-    <button class="btn-gold" id="saveTempBtn">Add Temp Student</button>
-  </div></div>
-
-  <!-- RE-ALLOT MODAL -->
-  <div class="modal" id="reAllotModal"><div class="modal-box">
-    <div class="modal-head"><h3>Re-Allot Seat</h3><button class="btn-close" onclick="closeModal('reAllotModal')">Close</button></div>
-    <div id="reAllotName" style="font-size:12px;color:var(--gold);margin-bottom:8px;font-weight:600"></div>
-    <label class="lbl">Select Plan</label>
-    <select class="inp" id="raPlan" onchange="fillAvailableSeatsForReAllot()"><option value="full">Full Day</option><option value="half">Half Day</option></select>
-    <label class="lbl">Select Available Seat</label><select class="inp" id="raSeat"></select>
-    <button class="btn-gold" id="confirmReAllotBtn">Confirm Re-Allot</button>
-  </div></div>
-
-  <!-- DIGITAL ID CARD MODAL -->
-  <div class="modal" id="idCardModal"><div class="modal-box">
-    <div class="modal-head"><h3>Digital Student ID Card</h3><button class="btn-close" onclick="closeModal('idCardModal')">Close</button></div>
-    <div class="toast" id="idToast"></div>
-    <div id="idCardPreview" class="req-card" style="background:#07191d;border-color:var(--gold-dim)"></div>
-    <div class="btn-row">
-      <button class="btn-sm btn-ok" onclick="downloadAndOpenWa('id')">Save PNG + Open WA</button>
-      <button class="btn-sm btn-wa" onclick="shareIdCardPng()">Share Sheet</button>
+  <div class="modal" id="editModal">
+    <div class="modal-box" style="max-width:460px">
+      <div class="modal-head">
+        <h3 id="editTitle">Edit Student</h3>
+        <button class="close-circle" onclick="closeModal('editModal')">✕</button>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">Name</label><input class="inp" id="eName" /></div>
+        <div><label class="lbl">Father's Name</label><input class="inp" id="eFather" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">WhatsApp</label><input class="inp" id="ePhone" /></div>
+        <div><label class="lbl">Join Date (DD-MM-YYYY)</label><input class="inp" id="eDate" type="text" maxlength="10" placeholder="DD-MM-YYYY" oninput="autoDMY(this)" /></div>
+      </div>
+      <label class="lbl">Address</label><input class="inp" id="eAddr" />
+      <div class="form-2">
+        <div><label class="lbl">Custom Fee (₹, blank=default)</label><input class="inp" id="eCustomFee" type="number" /></div>
+        <div><label class="lbl">Paid Months</label><input class="inp" id="ePaidMo" type="number" /></div>
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn-primary" style="padding:10px" onclick="saveEdit()">Save Changes</button>
+      </div>
     </div>
-  </div></div>
+  </div>
 
-  <!-- OFFICIAL FEE SLIP MODAL -->
-  <div class="modal" id="feeSlipModal"><div class="modal-box">
-    <div class="modal-head"><h3>Official Fee Receipt</h3><button class="btn-close" onclick="closeModal('feeSlipModal')">Close</button></div>
-    <div class="toast" id="fsToast"></div>
-    <label class="lbl">Payment Mode / UTR</label><input class="inp" id="fsMode" value="UPI / Cash" oninput="refreshFeeSlipView()" />
-    <label class="lbl">Issue Date</label><input class="inp" id="fsIssueDate" type="date" onchange="syncNextDue();refreshFeeSlipView()" />
-    <label class="lbl">Next Due Date</label><input class="inp" id="fsNextDue" type="date" onchange="refreshFeeSlipView()" />
-    <label class="lbl">Received By</label><input class="inp" id="fsReceivedBy" value="The Captain's Library" oninput="refreshFeeSlipView()" />
-    <div id="feeSlipPreview" class="req-card" style="background:#07191d;border-color:var(--gold-dim)"></div>
-    <div class="btn-row">
-      <button class="btn-sm btn-ok" onclick="downloadAndOpenWa('fee')">Save PNG + Open WA</button>
-      <button class="btn-sm btn-wa" onclick="shareFeeSlipPng()">Share Sheet</button>
+  <div class="modal" id="tempModal">
+    <div class="modal-box" style="max-width:440px">
+      <div class="modal-head">
+        <h3>Add Temp Student</h3>
+        <button class="close-circle" onclick="closeModal('tempModal')">✕</button>
+      </div>
+      <label class="lbl">Name *</label><input class="inp" id="tName" />
+      <label class="lbl">Father's Name</label><input class="inp" id="tFather" />
+      <label class="lbl">WhatsApp *</label><input class="inp" id="tPhone" maxlength="10" />
+      <label class="lbl">Seat # (optional)</label><input class="inp" id="tSeat" placeholder="e.g. 59" />
+      <label class="lbl">Custom Fee (₹, blank=default)</label><input class="inp" id="tFee" type="number" />
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn-primary" style="padding:10px" onclick="saveTemp()">Add Student</button>
+      </div>
     </div>
-  </div></div>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  </div>
+
+  <div class="modal" id="reAllotModal">
+    <div class="modal-box" style="max-width:420px">
+      <div class="modal-head">
+        <h3>Re-Allot Seat</h3>
+        <button class="close-circle" onclick="closeModal('reAllotModal')">✕</button>
+      </div>
+      <div id="raStudentLbl" style="color:var(--gold);font-size:13px;margin-bottom:8px"></div>
+      <label class="lbl">Plan</label>
+      <select class="inp" id="raPlan" onchange="fillReAllotSeats()">
+        <option value="full">Full Day</option>
+        <option value="half">Half Day</option>
+        <option value="temp">Temporary Half-Day</option>
+      </select>
+      <div id="raSeatWrap">
+        <label class="lbl">Select Available Seat</label>
+        <select class="inp" id="raSeat"></select>
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn-primary" style="padding:10px" onclick="confirmReAllot()">Confirm Re-Allot</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="idCardModal">
+    <div class="modal-box" style="max-width:460px">
+      <div class="modal-head">
+        <h3>Digital Student ID Card</h3>
+        <button class="close-circle" onclick="closeModal('idCardModal')">✕</button>
+      </div>
+      <div class="panel-card" id="idCardPreview"></div>
+      <div class="btn-row">
+        <button class="btn-act btn-blue" onclick="downloadIdCardPng()">Download HD ID (PNG)</button>
+        <a class="btn-act btn-ok" id="idWaLink" target="_blank" rel="noopener noreferrer">Share WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="feeSlipModal">
+    <div class="modal-box" style="max-width:520px">
+      <div class="modal-head">
+        <h3>Official Payment Receipt</h3>
+        <button class="close-circle" onclick="closeModal('feeSlipModal')">✕</button>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">S. No. / Receipt No</label><input class="inp" id="fsRecNo" oninput="refreshFeeSlipPreview()" /></div>
+        <div><label class="lbl">Issue Date (DD-MM-YYYY)</label><input class="inp" id="fsIssueDate" type="text" maxlength="10" placeholder="DD-MM-YYYY" oninput="autoDMY(this); syncFsNextDue();" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">Student Name</label><input class="inp" id="fsName" oninput="refreshFeeSlipPreview()" /></div>
+        <div><label class="lbl">Father's Name</label><input class="inp" id="fsFather" oninput="refreshFeeSlipPreview()" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">WhatsApp Number</label><input class="inp" id="fsPhone" oninput="refreshFeeSlipPreview()" /></div>
+        <div><label class="lbl">Seat Number</label><input class="inp" id="fsSeatLbl" oninput="refreshFeeSlipPreview()" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">Membership Plan / Time Slot</label><input class="inp" id="fsPlanLbl" oninput="refreshFeeSlipPreview()" /></div>
+        <div><label class="lbl">Payment Mode</label><select class="inp" id="fsMode" onchange="refreshFeeSlipPreview()"><option>Online (UPI)</option><option>Cash</option></select></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">Base Fee (₹)</label><input class="inp" id="fsAmt" type="number" oninput="refreshFeeSlipPreview()" /></div>
+        <div><label class="lbl">Locker Charges (₹)</label><input class="inp" id="fsLocker" type="number" value="0" oninput="refreshFeeSlipPreview()" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">Valid From (DD-MM-YYYY)</label><input class="inp" id="fsValidFrom" type="text" maxlength="10" placeholder="DD-MM-YYYY" oninput="autoDMY(this); refreshFeeSlipPreview();" /></div>
+        <div><label class="lbl">Valid Till (DD-MM-YYYY)</label><input class="inp" id="fsNextDue" type="text" maxlength="10" placeholder="DD-MM-YYYY" oninput="autoDMY(this); refreshFeeSlipPreview();" /></div>
+      </div>
+      <div class="form-2">
+        <div><label class="lbl">Received By</label><input class="inp" id="fsReceivedBy" value="Pradeep Meena (Owner)" oninput="refreshFeeSlipPreview()" /></div>
+        <div><label class="lbl">Stamp Text</label><select class="inp" id="fsStamp" onchange="refreshFeeSlipPreview()"><option value="PAID">PAID</option><option value="DUE">DUE</option><option value="FREE">FREE</option></select></div>
+      </div>
+      <div class="panel-card" id="feeSlipPreview" style="margin-top:10px"></div>
+      <div class="btn-row">
+        <button class="btn-act btn-gold" onclick="downloadFeeSlipPng()">Download Luxury Slip (HD PNG)</button>
+        <a class="btn-act btn-ok" id="fsWaLink" target="_blank" rel="noopener noreferrer">Share Receipt + UPI Link</a>
+      </div>
+    </div>
+  </div>
   <script>
-    const LIB_ADDR = "H-114, Shiv Durga Vihar, Lakkadpur, Faridabad";
+    const LIB_NAME = "The Captain's Library";
+    const LIB_ADDR = "H-114, Shiv Durga Vihar, Lakkadpur, Faridabad, Haryana-121009";
     const LIB_PHONE = "+91 96490 14344";
-    const DEFAULT_UPI = { id: "9649014344@ybl", name: "The Captain's Library" };
+    const LIB_ALT_PHONES = "9312551398, 9773695639";
     const ROWS = [
-      { label: "Row 1 (Seats 1–18)", start: 1, end: 18 },
-      { label: "Row 2 (Seats 19–40)", start: 19, end: 40 },
-      { label: "Row 3 (Seats 41–62)", start: 41, end: 62 },
-      { label: "Row 4 (Seats 63–72)", start: 63, end: 72 }
+      { label: "Row 1 (1–18)", start: 1, end: 18 },
+      { label: "Row 2 (19–40)", start: 19, end: 40 },
+      { label: "Row 3 (41–62)", start: 41, end: 62 },
+      { label: "Row 4 (63–72)", start: 63, end: 72 }
     ];
-    const KEYS = {
-      seats: "cl_seats_v1", temps: "cl_temps_v1", past: "cl_past_v1",
-      fees: "cl_fees_v1", admins: "cl_admins_v1", expenses: "cl_expenses_v1", remEmail: "cl_rem_email"
-    };
+    const FESTIVALS = [
+      { id: "newyear", name: "Happy New Year", month: 1, day: 1, emojis: ["🎉", "✨"], bg: "radial-gradient(circle at 20% 10%, #1e1b4b 0%, #061619 60%, #040914 100%)", thought: "A new year is a fresh notebook—fill every page with focus." },
+      { id: "republic", name: "Happy Republic Day", month: 1, day: 26, emojis: ["🇮🇳", "✨"], bg: "linear-gradient(155deg, rgba(255,153,51,0.16) 0%, #061619 48%, rgba(19,136,8,0.18) 100%)", thought: "True service to the nation begins with lifelong learning." },
+      { id: "holi", name: "Happy Holi", month: 3, day: 4, emojis: ["🎨", "✨"], bg: "radial-gradient(circle at 15% 15%, rgba(236,72,153,0.22) 0%, #061619 52%, rgba(34,197,94,0.18) 100%)", thought: "Paint your future with vibrant curiosity and effort." },
+      { id: "eid", name: "Eid Mubarak", month: 3, day: 20, emojis: ["🌙", "✨"], bg: "radial-gradient(circle at 80% 10%, #064e3b 0%, #061619 60%, #022c22 100%)", thought: "Patience and quiet dedication bring the sweetest rewards." },
+      { id: "independence", name: "Happy Independence Day", month: 8, day: 15, emojis: ["🇮🇳", "✨"], bg: "linear-gradient(155deg, rgba(255,153,51,0.16) 0%, #061619 48%, rgba(19,136,8,0.18) 100%)", thought: "Education is the truest freedom." },
+      { id: "diwali", name: "Happy Diwali", month: 11, day: 8, emojis: ["🪔", "✨"], bg: "radial-gradient(circle at 50% 0%, #78350f 0%, #0b1e22 58%, #040f11 100%)", thought: "May the lamp of knowledge brighten your path." },
+      { id: "christmas", name: "Merry Christmas", month: 12, day: 25, emojis: ["🎄", "❄️"], bg: "radial-gradient(circle at 20% 10%, #14532d 0%, #061619 56%, #450a0a 100%)", thought: "Give yourself the gift of unbroken focus." }
+    ];
+
+    const STORE_KEY = "captains_library_clean_v2";
+    const byId = id => document.getElementById(id);
+    const pad2 = n => String(n).padStart(2, "0");
+    const todayDMY = () => { const d = new Date(); return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`; };
+    const currentMY = () => { const d = new Date(); return `${pad2(d.getMonth() + 1)}-${d.getFullYear()}`; };
+    function autoDMY(el) {
+      let v = el.value.replace(/\D/g, "").slice(0, 8);
+      if (v.length >= 5) el.value = v.slice(0, 2) + "-" + v.slice(2, 4) + "-" + v.slice(4);
+      else if (v.length >= 3) el.value = v.slice(0, 2) + "-" + v.slice(2);
+      else el.value = v;
+    }
+    function autoMY(el) {
+      let v = el.value.replace(/\D/g, "").slice(0, 6);
+      el.value = v.length >= 3 ? v.slice(0, 2) + "-" + v.slice(2) : v;
+    }
+    function fmtDDMMYYYY(val) {
+      if (!val) return "-";
+      const s = String(val).trim().slice(0, 10), p = s.split("-");
+      if (p.length !== 3) return s;
+      return p[0].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : `${pad2(p[0])}-${pad2(p[1])}-${p[2]}`;
+    }
+    function parseDMY(val) {
+      const p = fmtDDMMYYYY(val || todayDMY()).split("-");
+      return (p.length === 3 && p[2].length === 4) ? new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])) : new Date();
+    }
+    function addDaysDMY(val, days) {
+      const d = parseDMY(val || todayDMY()); d.setDate(d.getDate() + days);
+      return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
+    }
+    function getMonthYear(val) {
+      const p = fmtDDMMYYYY(val || todayDMY()).split("-");
+      return p.length === 3 ? `${p[1]}-${p[2]}` : currentMY();
+    }
     const firebaseConfig = {
       apiKey: "AIzaSyANk0qvlxnZYSs4IPjHzovEwPx62XyApvg",
       authDomain: "the-captain-s-library.firebaseapp.com",
@@ -383,479 +699,439 @@
       measurementId: "G-ZXBJPTSFSY"
     };
 
-    let db = null, idleTimer = null, recFilterMode = "all";
-    let currentMapPlan = "full", currentAdminSeatPlan = "full", activeAdmin = null;
-    let bookCtx = null, editCtx = null, reAllotIndex = -1, currentIdObj = null, currentFsObj = null;
-
-    function initFirebase() {
-      try {
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        db = firebase.firestore();
-        const col = db.collection("library");
-        col.doc("seats").onSnapshot(s => {
-          if (!s.exists) return;
-          localStorage.setItem(KEYS.seats, JSON.stringify(s.data()));
-          updateCounts();
-          if (document.getElementById("mapModal").classList.contains("show")) renderSeats();
-          if (document.getElementById("adminDashView").style.display !== "none") {
-            renderPendingReqs(); renderAdminSeats(); renderRecords(); renderRevenue();
-          }
-        });
-        col.doc("temps").onSnapshot(s => {
-          if (s.exists && Array.isArray(s.data().list)) {
-            localStorage.setItem(KEYS.temps, JSON.stringify(s.data().list));
-            if (document.getElementById("adminDashView").style.display !== "none") { renderTempList(); renderRevenue(); }
-          }
-        });
-        col.doc("past").onSnapshot(s => {
-          if (s.exists && Array.isArray(s.data().list)) {
-            localStorage.setItem(KEYS.past, JSON.stringify(s.data().list));
-            if (document.getElementById("adminDashView").style.display !== "none") renderPastStudents();
-          }
-        });
-        col.doc("fees").onSnapshot(s => { if (s.exists) localStorage.setItem(KEYS.fees, JSON.stringify(s.data())); });
-        col.doc("admins").onSnapshot(s => {
-          if (s.exists && Array.isArray(s.data().list)) {
-            localStorage.setItem(KEYS.admins, JSON.stringify(s.data().list));
-            if (document.getElementById("adminDashView").style.display !== "none") renderCoAdmins();
-          }
-        });
-        col.doc("expenses").onSnapshot(s => {
-          if (s.exists && Array.isArray(s.data().list)) {
-            localStorage.setItem(KEYS.expenses, JSON.stringify(s.data().list));
-            if (document.getElementById("adminDashView").style.display !== "none") renderRevenue();
-          }
-        });
-      } catch (e) { console.log("Firestore offline:", e); }
-    }
-
-    function syncFB(doc, val) { if (!db) return; db.collection("library").doc(doc).set(Array.isArray(val) ? { list: val } : val).catch(() => {}); }
-    function getData() { try { return JSON.parse(localStorage.getItem(KEYS.seats)) || { full: {}, half: {} }; } catch { return { full: {}, half: {} }; } }
-    function saveData(d) { localStorage.setItem(KEYS.seats, JSON.stringify(d)); syncFB("seats", d); updateCounts(); }
-    function getTemps() { try { return JSON.parse(localStorage.getItem(KEYS.temps)) || []; } catch { return []; } }
-    function saveTemps(t) { localStorage.setItem(KEYS.temps, JSON.stringify(t)); syncFB("temps", t); }
-    function getPast() { try { return JSON.parse(localStorage.getItem(KEYS.past)) || []; } catch { return []; } }
-    function savePast(p) { localStorage.setItem(KEYS.past, JSON.stringify(p)); syncFB("past", p); }
-    function getExpenses() { try { return JSON.parse(localStorage.getItem(KEYS.expenses)) || []; } catch { return []; } }
-    function saveExpenses(x) { localStorage.setItem(KEYS.expenses, JSON.stringify(x)); syncFB("expenses", x); }
-    function getFees() { try { return JSON.parse(localStorage.getItem(KEYS.fees)) || { full:800, half:500, temp:500, upiId:DEFAULT_UPI.id, upiName:DEFAULT_UPI.name }; } catch { return { full:800, half:500, temp:500, upiId:DEFAULT_UPI.id, upiName:DEFAULT_UPI.name }; } }
-    function saveFees(f) { localStorage.setItem(KEYS.fees, JSON.stringify(f)); syncFB("fees", f); }
-    function getAdmins() { try { return JSON.parse(localStorage.getItem(KEYS.admins)) || []; } catch { return []; } }
-    function saveAdmins(a) { localStorage.setItem(KEYS.admins, JSON.stringify(a)); syncFB("admins", a); }
-
-    function todayISO() { return new Date().toISOString().split("T")[0]; }
-    function addDaysISO(iso, days) { const d = new Date(iso || todayISO()); d.setDate(d.getDate() + days); return d.toISOString().split("T")[0]; }
-    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
-    function showToast(id, msg, type) { const el = document.getElementById(id); if (!el) return; el.textContent = msg; el.className = "toast show " + (type || "success"); }
-    function clearToast(id) { const el = document.getElementById(id); if (el) el.className = "toast"; }
-
-    function resetIdleTimer() {
-      clearTimeout(idleTimer);
-      if (activeAdmin) idleTimer = setTimeout(() => { logoutAdmin(); alert("Session timed out (15 min inactivity)."); }, 15 * 60 * 1000);
-    }
-    ["click", "touchstart", "keydown"].forEach(ev => document.addEventListener(ev, resetIdleTimer));
-
-    function getStudentFee(rec, plan, isTemp) {
-      if (rec && rec.customFee !== null && rec.customFee !== undefined && rec.customFee !== "") return Number(rec.customFee);
-      const f = getFees(); return isTemp ? (f.temp || 500) : (plan === "full" ? (f.full || 800) : (f.half || 500));
-    }
-    function getFeeStats(rec, amt) {
-      const join = new Date(rec.joinDate || todayISO()), now = new Date();
-      const diffDays = Math.max(0, Math.floor((now - join) / 86400000));
-      const totalMo = Math.max(1, Math.floor(diffDays / 30) + 1);
-      const paidMo = Number(rec.paidMonths || (rec.feePaid ? 1 : 0));
-      const diff = paidMo - totalMo;
-      return { totalMo, paidMo, isDue: diff < 0, dueMo: diff < 0 ? Math.abs(diff) : 0, dueAmt: diff < 0 ? Math.abs(diff) * amt : 0, isAdv: diff > 0, advMo: diff > 0 ? diff : 0, advAmt: diff > 0 ? diff * amt : 0 };
-    }
-    function updateCounts() {
-      const d = getData();
-      ["full", "half"].forEach(p => {
-        let pend = 0, book = 0;
-        for (let i = 1; i <= 72; i++) {
-          const s = d[p] && d[p][i];
-          if (s && s.status === "pending") pend++;
-          else if (s && s.status === "booked") book++;
-        }
-        const avail = 72 - pend - book;
-        if (p === "full") { document.getElementById("fAvail").textContent = avail; document.getElementById("fPend").textContent = pend; document.getElementById("fBook").textContent = book; }
-        else { document.getElementById("hAvail").textContent = avail; document.getElementById("hPend").textContent = pend; document.getElementById("hBook").textContent = book; }
+    let db = null, fbDocRef = null, isRemoteUpdate = false;
+    function setSyncBadge(online, text) {
+      ["syncPillHero", "syncPillAdmin"].forEach(id => {
+        const el = byId(id); if (!el) return;
+        el.textContent = text; el.classList.toggle("online", online);
       });
     }
-
-    function checkMyStatus() {
-      const ph = document.getElementById("selfPhoneInp").value.trim().replace(/\D/g, "");
-      const out = document.getElementById("selfCheckResult"); out.style.display = "block";
-      if (ph.length !== 10) { out.innerHTML = '<span style="color:#f87171">10-digit WhatsApp number daalo.</span>'; return; }
-      const d = getData(); let found = null;
-      ["full", "half"].forEach(plan => { Object.keys(d[plan] || {}).forEach(seat => { const r = d[plan][seat]; if (r && String(r.phone).replace(/\D/g, "") === ph) found = { r, plan, seat, isTemp: false }; }); });
-      if (!found) { const t = getTemps().find(x => String(x.phone).replace(/\D/g, "") === ph); if (t) found = { r: t, plan: "half", seat: "TEMP", isTemp: true }; }
-      if (!found) { out.innerHTML = '<span style="color:#fbbf24">Is number par koi active seat nahi mili.</span>'; return; }
-      const amt = getStudentFee(found.r, found.plan, found.isTemp), fs = getFeeStats(found.r, amt);
-      const st = found.r.status === "pending" ? '<b style="color:#fbbf24">Pending Approval</b>' : (fs.isDue ? '<b style="color:#f87171">Due: ₹' + fs.dueAmt + '</b>' : '<b style="color:#4ade80">Clear</b>');
-      out.innerHTML = '<div style="padding:6px;background:#0b252a;border-radius:8px;border:1px solid var(--gold-dim)"><b style="color:var(--gold)">' + found.r.name + '</b> · ' + (found.isTemp ? "TEMP" : "Seat #" + found.seat) + ' (' + (found.plan === "full" ? "Full" : "Half") + ')<br>Fee: ₹' + amt + '/mo · Status: ' + st + ' · Paid: ' + fs.paidMo + '/' + fs.totalMo + ' mo</div>';
+    function initFirebaseSync() {
+      try {
+        if (!window.firebase) { setSyncBadge(false, "Offline (Local)"); return; }
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        fbDocRef = db.collection("library_data").doc("state_v1");
+        setSyncBadge(false, "Connecting...");
+        fbDocRef.onSnapshot(snap => {
+          setSyncBadge(true, "Firebase Live");
+          if (!snap.exists) { fbDocRef.set(state).catch(() => {}); return; }
+          const remote = snap.data(); if (!remote) return;
+          isRemoteUpdate = true;
+          state = { ...defaultState(), ...remote };
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+          updateHeroCounts(); applyPublicLabels(); runFestivalMode();
+          if (byId("seatMapModal").classList.contains("show")) renderSeats();
+          if (activeAdmin) refreshAdminAll();
+          isRemoteUpdate = false;
+        }, err => { console.warn("Firestore fallback:", err); setSyncBadge(false, "Offline (Local)"); });
+      } catch (e) { setSyncBadge(false, "Offline (Local)"); }
+                    }
+    function defaultState() {
+      return {
+        seats: {
+          full: {
+            "6": { status: "booked", name: "Sardar Shing Mabai", father: "", phone: "8905770564", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "7": { status: "booked", name: "Abhishek Yadav", father: "", phone: "7267852734", addr: "", joinDate: "05-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "8": { status: "booked", name: "Anjali", father: "", phone: "9315890896", addr: "", joinDate: "12-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "9": { status: "booked", name: "Shubham Kumar", father: "", phone: "9717959872", addr: "", joinDate: "22-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "10": { status: "booked", name: "Vidhisha", father: "", phone: "9136678581", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "11": { status: "booked", name: "Sourabh", father: "", phone: "8874712437", addr: "", joinDate: "05-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "12": { status: "booked", name: "Ajeet", father: "", phone: "8448184714", addr: "", joinDate: "11-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "13": { status: "booked", name: "Miraj", father: "", phone: "9217110621", addr: "", joinDate: "17-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "14": { status: "booked", name: "Siya Kumari", father: "", phone: "9608338162", addr: "", joinDate: "21-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "15": { status: "booked", name: "Nitya", father: "", phone: "93151 41199", addr: "", joinDate: "05-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "16": { status: "booked", name: "Dheeraj Pandey", father: "", phone: "8252792024", addr: "", joinDate: "04-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "20": { status: "booked", name: "Mamta Yadav", father: "", phone: "7982013717", addr: "", joinDate: "25-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "21": { status: "booked", name: "Abhinash Dubey", father: "", phone: "9129486123", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "22": { status: "booked", name: "Alpana", father: "", phone: "9667879134", addr: "", joinDate: "20-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "23": { status: "booked", name: "Anshu Meena", father: "", phone: "9318416398", addr: "", joinDate: "21-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "24": { status: "booked", name: "Deepanshu", father: "", phone: "8447971019", addr: "", joinDate: "07-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "25": { status: "booked", name: "Shailesh", father: "", phone: "7982554633", addr: "", joinDate: "22-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "26": { status: "booked", name: "Prince Pandit", father: "", phone: "8920565171", addr: "", joinDate: "02-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "27": { status: "booked", name: "Vineeta Meena", father: "", phone: "93159 80076", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "28": { status: "booked", name: "Ankur", father: "", phone: "9654017815", addr: "", joinDate: "15-01-2027", paidMonths: 1, customFee: 800, utr: "" },
+            "29": { status: "booked", name: "हिमांशु बघेल", father: "", phone: "7065247054", addr: "", joinDate: "15-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "30": { status: "booked", name: "Neelam", father: "", phone: "9580607669", addr: "", joinDate: "10-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "31": { status: "booked", name: "Mansi", father: "", phone: "6006839367", addr: "", joinDate: "27-11-2026", paidMonths: 2, customFee: 800, utr: "" },
+            "32": { status: "booked", name: "Vishal", father: "", phone: "9311418401", addr: "", joinDate: "20-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "33": { status: "booked", name: "Rajnish", father: "", phone: "8882823503", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "34": { status: "booked", name: "Santosh Kumar", father: "", phone: "7780053743", addr: "", joinDate: "15-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "35": { status: "booked", name: "Aditya", father: "", phone: "9899604283", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "36": { status: "booked", name: "Durgesh Kumar Prajapati", father: "", phone: "8527578116", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "37": { status: "booked", name: "Divyanshi Panchal", father: "", phone: "7838580478", addr: "", joinDate: "08-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "38": { status: "booked", name: "Mayank Verma", father: "", phone: "9711702279", addr: "", joinDate: "17-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "39": { status: "booked", name: "Rahul Kandera", father: "", phone: "7220868188", addr: "", joinDate: "30-11-2026", paidMonths: 2, customFee: 800, utr: "" },
+            "40": { status: "booked", name: "mohan lal meena", father: "", phone: "8586911318", addr: "Rajasthan hardware", joinDate: "01-12-2025", paidMonths: 0, customFee: 0, utr: "" },
+            "41": { status: "booked", name: "Priti", father: "", phone: "9027399089", addr: "", joinDate: "25-11-2026", paidMonths: 2, customFee: 800, utr: "" },
+            "42": { status: "booked", name: "Rishikesh Meena", father: "", phone: "8769416991", addr: "", joinDate: "25-11-2026", paidMonths: 2, customFee: 800, utr: "" },
+            "43": { status: "booked", name: "Sonali Shani", father: "", phone: "9310703701", addr: "", joinDate: "25-09-2026", paidMonths: 4, customFee: 800, utr: "" },
+            "44": { status: "booked", name: "Pravesh Kumar", father: "", phone: "9625902514", addr: "", joinDate: "15-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "45": { status: "booked", name: "Mayur", father: "", phone: "9319464207", addr: "", joinDate: "05-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "46": { status: "booked", name: "Prakash Kumar", father: "", phone: "8810430947", addr: "", joinDate: "15-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "47": { status: "booked", name: "Rohit", father: "", phone: "8810319552", addr: "", joinDate: "17-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "48": { status: "booked", name: "Suraj", father: "", phone: "9910493968", addr: "", joinDate: "01-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "49": { status: "booked", name: "Ashish Meena", father: "", phone: "9772665104", addr: "", joinDate: "19-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "50": { status: "booked", name: "Payal meena.", father: "", phone: "8586911318", addr: "", joinDate: "29-12-2026", paidMonths: 0, customFee: 0, utr: "" },
+            "51": { status: "booked", name: "Ankit Kumar", father: "", phone: "7518047788", addr: "", joinDate: "22-10-2026", paidMonths: 3, customFee: 800, utr: "" },
+            "52": { status: "booked", name: "Ritesh Kumar", father: "", phone: "9310827173", addr: "", joinDate: "05-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "53": { status: "booked", name: "Nitesh Mabai", father: "", phone: "6350205631", addr: "", joinDate: "01-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "54": { status: "booked", name: "Amisha", father: "", phone: "9354490988", addr: "", joinDate: "01-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "55": { status: "booked", name: "Anisur Rahman", father: "", phone: "7042575536 / 7503116619", addr: "", joinDate: "25-10-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "56": { status: "booked", name: "Aniket Sharma", father: "Ashok sharma", phone: "8368875096", addr: "F7QX+3FX", joinDate: "07-01-2026", paidMonths: 12, customFee: null, utr: "" },
+            "58": { status: "booked", name: "Aniket Sharma", father: "", phone: "8368875096", addr: "", joinDate: "07-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "59": { status: "booked", name: "Nishant meena", father: "Prakash chand meena", phone: "8690886047", addr: "Lakkarpur", joinDate: "10-12-2026", paidMonths: 1, customFee: 700, utr: "" },
+            "60": { status: "booked", name: "Vinay Kumar Meena", father: "", phone: "8742030629", addr: "", joinDate: "16-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "61": { status: "booked", name: "Raj", father: "", phone: "9810844746", addr: "", joinDate: "20-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "62": { status: "booked", name: "Devti Kumari Meena", father: "", phone: "9717666305", addr: "", joinDate: "22-09-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "63": { status: "booked", name: "Santram meena", father: "", phone: "8441077683", addr: "", joinDate: "29-12-2026", paidMonths: 1, customFee: null, utr: "" },
+            "64": { status: "booked", name: "Sourav Meena", father: "", phone: "9650688780", addr: "", joinDate: "25-11-2026", paidMonths: 0, customFee: 0, utr: "" },
+            "65": { status: "booked", name: "Vikash Bind", father: "", phone: "8882155814", addr: "", joinDate: "22-10-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "66": { status: "booked", name: "Pratibha Pandey", father: "", phone: "9650925896", addr: "", joinDate: "16-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "68": { status: "booked", name: "Mamta meena", father: "", phone: "9650688780", addr: "", joinDate: "29-12-2026", paidMonths: 0, customFee: null, utr: "" },
+            "69": { status: "booked", name: "Nikita Meena", father: "", phone: "9887887151", addr: "", joinDate: "10-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "70": { status: "booked", name: "Nisha Meena", father: "", phone: "9694909352 (Raaj)", addr: "", joinDate: "17-12-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "71": { status: "booked", name: "Aarti", father: "", phone: "9868625080", addr: "", joinDate: "12-11-2026", paidMonths: 1, customFee: 800, utr: "" },
+            "72": { status: "booked", name: "Pradeep Kumar Meena", father: "Radha mohan meena", phone: "9649014344", addr: "", joinDate: "01-11-2024", paidMonths: 0, customFee: 0, utr: "" }
+          },
+          half: {}
+        },
+        temps: [],
+        past: [],
+        expenses: [
+          { title: "Wifi", amt: 500, date: "29-12-2026" },
+          { title: "Kaam wali", amt: 2500, date: "29-12-2026" }
+        ],
+        fees: { full: 800, half: 500, temp: 500, showPublic: false, upiId: "9649014344@nyes", upiName: "PRADEEP KUMAR MEENA", offer: "", festMode: "auto", festManual: "diwali" },
+        admins: [
+          { email: "meenapradeep561@gmail.com", pass: "1234", role: "owner" },
+          { email: "meenachotu1731@gmail.com", pass: "1234", role: "co-admin" }
+        ]
+      };
+              }
+    function loadState() {
+      try { const raw = localStorage.getItem(STORE_KEY); return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState(); }
+      catch (e) { return defaultState(); }
     }
-    document.getElementById("openMapBtn").onclick = () => {
-      document.getElementById("mapModal").classList.add("show");
-      renderSeats();
-    };
+    let state = loadState();
+    let currentPlan = "full", adminPlan = "full", activeAdmin = null;
+    let seatFilter = "all", recFilter = "all", revMode = "month";
+    let feeCheckCtx = null, bookCtx = null, editCtx = null, reAllotIdx = -1, currentCardCtx = null;
 
-    function switchMapPlan(plan) {
-      currentMapPlan = plan;
-      document.getElementById("tabFull").classList.toggle("active", plan === "full");
-      document.getElementById("tabHalf").classList.toggle("active", plan === "half");
-      renderSeats();
+    async function hashPass(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("TCL_SALT_2026_" + String(str)));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
+    const LOCK_KEY = "tcl_admin_lock_v2";
+    function getLockInfo() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || '{"fails":0,"until":0}'); } catch (e) { return { fails: 0, until: 0 }; } }
+    function setLockInfo(info) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(info)); } catch (e) {} }
+    let idleTimer = null;
+    ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => {
+      clearTimeout(idleTimer); if (activeAdmin) idleTimer = setTimeout(autoLockAdmin, 15 * 60 * 1000);
+    }, { passive: true }));
 
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (fbDocRef && !isRemoteUpdate) fbDocRef.set(state).then(() => setSyncBadge(true, "Firebase Live")).catch(() => setSyncBadge(false, "Offline (Local)"));
+      updateHeroCounts(); applyPublicLabels();
+    }
+    function showToast(id, msg, type) { const el = byId(id); if (!el) return; el.textContent = msg; el.className = "toast show " + (type || "success"); setTimeout(() => el.classList.remove("show"), 3200); }
+    function closeModal(id) { const el = byId(id); if (el) el.classList.remove("show"); }
+    function autoLockAdmin() { if (activeAdmin) { logoutAdmin(); showToast("adminToast", "Locked for security — login again.", "error"); } }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) autoLockAdmin(); });
+    window.addEventListener("pagehide", autoLockAdmin);
+
+    function initStars() {
+      const box = byId("bgStars"); if (!box) return;
+      for (let i = 0; i < 28; i++) {
+        const s = document.createElement("span"); s.className = "star";
+        s.style.left = (Math.random() * 100) + "%"; s.style.top = (Math.random() * 100) + "%";
+        s.style.animationDelay = (Math.random() * 4).toFixed(2) + "s"; box.appendChild(s);
+      }
+    }
+    function updateClock() { const el = byId("liveTimeLbl"); if (el) el.textContent = "Live · " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }).toLowerCase(); }
+    function applyPublicLabels() {
+      const f = state.fees || {};
+      byId("fullTitleLbl").textContent = f.showPublic ? `Full Day (₹${f.full || 800}/mo)` : "Full Day";
+      byId("halfTitleLbl").textContent = f.showPublic ? `Half Day (₹${f.half || 500}/mo)` : "Half Day";
+      const ob = byId("publicOfferBanner"); ob.textContent = f.offer || ""; ob.classList.toggle("show", Boolean((f.offer || "").trim()));
+    }
+    function selectHeroPlan(plan) {
+      currentPlan = plan;
+      byId("heroPlanFull").classList.toggle("active", plan === "full"); byId("heroPlanHalf").classList.toggle("active", plan === "half");
+      if (byId("mapTabFull")) byId("mapTabFull").classList.toggle("active", plan === "full");
+      if (byId("mapTabHalf")) byId("mapTabHalf").classList.toggle("active", plan === "half");
+    }
+    function getStudentFee(rec, plan, isTemp) {
+      if (rec && rec.customFee !== null && rec.customFee !== undefined && rec.customFee !== "") return Number(rec.customFee);
+      const f = state.fees || {}; return isTemp ? Number(f.temp || 500) : (plan === "full" ? Number(f.full || 800) : Number(f.half || 500));
+    }
+    function getFeeStats(rec, monthlyAmt) {
+      const start = parseDMY(rec.joinDate || todayDMY()), now = new Date();
+      let totalMo = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()) + 1;
+      if (totalMo < 1) totalMo = 1;
+      const paidMo = Number(rec.paidMonths || 0), dueMo = Math.max(0, totalMo - paidMo);
+      return { totalMo, paidMo, dueMo, dueAmt: dueMo * monthlyAmt, isDue: dueMo > 0 };
+    }
+    function updateHeroCounts() {
+      ["full", "half"].forEach(plan => {
+        const map = state.seats[plan] || {}; let pend = 0, book = 0;
+        for (let i = 1; i <= 72; i++) { if (map[i]?.status === "pending") pend++; else if (map[i]?.status === "booked") book++; }
+        const p = plan === "full" ? "f" : "h";
+        byId(p + "Avail").textContent = 72 - pend - book; byId(p + "Pend").textContent = pend; byId(p + "Book").textContent = book;
+      });
+    }
+    function populateFestivalDropdown() { const sel = byId("festManualSel"); if (sel) sel.innerHTML = FESTIVALS.map(f => `<option value="${f.id}">${f.emojis[0]} ${f.name}</option>`).join(""); }
+    function runFestivalMode() {
+      const banner = byId("festBanner"), thought = byId("festThought"), layer = byId("festLayer"), statusTxt = byId("festStatusTxt");
+      const mode = state.fees.festMode || "auto";
+      if (byId("festModeSel")) byId("festModeSel").value = mode;
+      if (byId("festManualSel")) byId("festManualSel").value = state.fees.festManual || "diwali";
+      let active = null;
+      if (mode === "manual") active = FESTIVALS.find(f => f.id === (state.fees.festManual || "diwali")) || FESTIVALS[0];
+      else if (mode === "auto") {
+        const now = new Date();
+        for (const f of FESTIVALS) {
+          for (const yr of [now.getFullYear(), now.getFullYear() + 1]) {
+            if (now >= new Date(yr, f.month - 1, f.day - 7, 0, 0, 0) && now <= new Date(yr, f.month - 1, f.day, 23, 59, 59)) { active = f; break; }
+          }
+          if (active) break;
+        }
+      }
+      if (!active || mode === "off") {
+        document.documentElement.style.setProperty("--fest-bg", "radial-gradient(circle at 20% 10%, #0d2b32 0%, #061619 58%, #040f11 100%)");
+        banner.style.display = "none"; thought.style.display = "none"; layer.innerHTML = "";
+        if (statusTxt) statusTxt.textContent = mode === "off" ? "Normal Mode active." : "Auto Mode ON · No festival in next 7 days.";
+        return;
+      }
+      document.documentElement.style.setProperty("--fest-bg", active.bg);
+      banner.textContent = `${active.emojis[0]} ${active.name} ${active.emojis[1]}`;
+      banner.style.display = "block"; thought.textContent = `“${active.thought}”`; thought.style.display = "block";
+      if (statusTxt) statusTxt.textContent = `Active (${mode.toUpperCase()}): ${active.name}`;
+      layer.innerHTML = "";
+      [{ left: "4%", top: "12%" }, { left: "92%", top: "11%" }, { left: "3%", top: "48%" }, { left: "93%", top: "48%" }, { left: "5%", top: "82%" }, { left: "91%", top: "82%" }].forEach((pos, i) => {
+        const sp = document.createElement("span"); sp.className = "fest-emoji"; sp.textContent = active.emojis[i % active.emojis.length];
+        sp.style.left = pos.left; sp.style.top = pos.top; sp.style.animationDelay = (i * 0.8).toFixed(2) + "s"; layer.appendChild(sp);
+      });
+    }
+    function saveFestSettings() { state.fees.festMode = byId("festModeSel").value; state.fees.festManual = byId("festManualSel").value; saveState(); runFestivalMode(); showToast("adminToast", "Festival theme updated!", "success"); }
+    function openSeatMapModal() { renderSeats(); byId("seatMapModal").classList.add("show"); }
     function renderSeats() {
-      const box = document.getElementById("seatMapContainer"), d = getData(), map = d[currentMapPlan] || {};
-      box.innerHTML = "";
-      ROWS.forEach(row => {
-        const lbl = document.createElement("div"); lbl.className = "row-label"; lbl.textContent = row.label;
-        box.appendChild(lbl);
+      byId("mapModalTitle").textContent = `✦ 72 Live Seat Map (${currentPlan === "full" ? "Full Day" : "Half Day"})`;
+      const map = state.seats[currentPlan] || {}, box = byId("seatMapContainer"); box.innerHTML = "";
+      ROWS.forEach(r => {
+        const lbl = document.createElement("div"); lbl.className = "row-label"; lbl.textContent = r.label; box.appendChild(lbl);
         const grid = document.createElement("div"); grid.className = "seat-grid";
-        for (let i = row.start; i <= row.end; i++) {
-          const rec = map[i], cls = rec ? (rec.status === "booked" ? "booked" : "pend") : "avail";
-          const s = document.createElement("div"); s.className = "seat " + cls; s.textContent = i;
-          s.onclick = () => {
-            if (rec && rec.status === "booked") alert("Seat #" + i + " already booked.");
-            else if (rec && rec.status === "pending") alert("Seat #" + i + " pending request.");
-            else openBookModal(currentMapPlan, i);
-          };
-          grid.appendChild(s);
+        for (let i = r.start; i <= r.end; i++) {
+          const rec = map[i], el = document.createElement("div");
+          el.className = "seat " + (rec ? (rec.status === "pending" ? "pend" : "booked") : "avail");
+          el.textContent = i;
+          el.onclick = () => { if (!rec) openBookModal(currentPlan, i); else if (rec.status === "booked") openFeeCheckModal(currentPlan, i); };
+          grid.appendChild(el);
         }
         box.appendChild(grid);
       });
     }
-
-    function openBookModal(plan, seat) {
-      bookCtx = { plan, seat };
-      const f = getFees(), amt = plan === "full" ? (f.full || 800) : (f.half || 500);
-      document.getElementById("bookTitle").textContent = "Book Seat #" + seat;
-      document.getElementById("bookInfo").textContent = (plan === "full" ? "Full Day" : "Half Day") + " · ₹" + amt + "/mo · UPI: " + (f.upiId || DEFAULT_UPI.id);
-      document.getElementById("bDate").value = todayISO();
-      ["bName", "bFather", "bPhone", "bAddr", "bUtr"].forEach(id => document.getElementById(id).value = "");
-      clearToast("bookToast");
-      document.getElementById("bookModal").classList.add("show");
+    function openFeeCheckModal(plan, seat) { feeCheckCtx = { plan, seat }; byId("fcTitle").textContent = `Seat #${seat} Check`; byId("fcPhoneInp").value = ""; byId("fcResult").innerHTML = ""; byId("feeCheckModal").classList.add("show"); }
+    function verifySeatFee() {
+      if (!feeCheckCtx) return;
+      const phone = byId("fcPhoneInp").value.trim().replace(/\D/g, ""), out = byId("fcResult");
+      if (phone.length !== 10) { out.innerHTML = `<div class="toast show error">Enter a valid 10-digit WhatsApp number.</div>`; return; }
+      const rec = state.seats[feeCheckCtx.plan]?.[feeCheckCtx.seat];
+      if (!rec || !String(rec.phone).replace(/\D/g, "").includes(phone)) { out.innerHTML = `<div class="toast show error">Number does not match Seat #${feeCheckCtx.seat}.</div>`; return; }
+      const amt = getStudentFee(rec, feeCheckCtx.plan, false), fs = getFeeStats(rec, amt);
+      currentCardCtx = { rec, plan: feeCheckCtx.plan, seat: feeCheckCtx.seat, isTemp: false, amt };
+      const statusHtml = amt === 0 ? `<span class="badge b-free">FREE SEAT</span>` : (fs.isDue ? `<span class="badge b-due">DUE ₹${fs.dueAmt}</span>` : `<span class="badge b-clear">CLEAR</span>`);
+      const upiLink = `upi://pay?pa=${encodeURIComponent(state.fees.upiId || "9649014344@nyes")}&pn=${encodeURIComponent(state.fees.upiName || "PRADEEP KUMAR MEENA")}&am=${fs.isDue ? fs.dueAmt : amt}&cu=INR`;
+      out.innerHTML = `<div class="panel-card" style="margin:0"><div class="kv-row"><span>Student</span><span>${rec.name}</span></div><div class="kv-row"><span>Joined</span><span>${fmtDDMMYYYY(rec.joinDate)}</span></div><div class="kv-row"><span>Fee Status</span><span>${statusHtml}</span></div><div class="btn-row" style="margin-top:10px"><button class="btn-act btn-blue" onclick="downloadIdCardPng()">HD ID Card</button><button class="btn-act btn-gold" onclick="openFeeSlip('${feeCheckCtx.plan}', ${feeCheckCtx.seat}, false)">Fee Slip</button><a class="btn-act btn-ok" href="${upiLink}">Pay via UPI</a></div></div>`;
     }
-
-    document.getElementById("submitBookBtn").onclick = () => {
+    function openBookModal(plan, seat) { bookCtx = { plan, seat }; byId("bookTitle").textContent = `Book Seat #${seat}`; byId("bookInfo").textContent = `${plan === "full" ? "Full Day" : "Half Day"} · UPI: ${state.fees.upiId || "9649014344@nyes"}`; ["bName", "bFather", "bPhone", "bAddr", "bUtr"].forEach(id => byId(id).value = ""); byId("bDate").value = todayDMY(); byId("bookModal").classList.add("show"); }
+    function submitBooking() {
       if (!bookCtx) return;
-      const name = document.getElementById("bName").value.trim(), phone = document.getElementById("bPhone").value.trim().replace(/\D/g, "");
-      if (!name || phone.length !== 10) { showToast("bookToast", "Valid name aur 10-digit WhatsApp number daalo.", "error"); return; }
-      const d = getData(); if (!d[bookCtx.plan]) d[bookCtx.plan] = {};
-      if (d[bookCtx.plan][bookCtx.seat]) { showToast("bookToast", "Ye seat abhi kisi aur ne request kar li hai.", "error"); return; }
-      d[bookCtx.plan][bookCtx.seat] = {
-        status: "pending", name, father: document.getElementById("bFather").value.trim(),
-        phone, addr: document.getElementById("bAddr").value.trim(),
-        joinDate: document.getElementById("bDate").value || todayISO(),
-        utr: document.getElementById("bUtr").value.trim(), paidMonths: 1, customFee: null
-      };
-      saveData(d);
-      showToast("bookToast", "Booking request submit ho gayi!", "success");
-      renderSeats();
-      setTimeout(() => closeModal("bookModal"), 1200);
-    };
-
-    document.getElementById("openAdminBtn").onclick = () => {
-      clearToast("adminToast");
-      document.getElementById("resetInfoBox").style.display = "none";
-      document.getElementById("adminModal").classList.add("show");
-      const admins = getAdmins();
-      if (!admins.length) {
-        document.getElementById("adminSetupView").style.display = "block";
-        document.getElementById("adminLoginView").style.display = "none";
-        document.getElementById("adminDashView").style.display = "none";
-      } else if (activeAdmin) {
-        showAdminDash();
-      } else {
-        document.getElementById("adminSetupView").style.display = "none";
-        document.getElementById("adminLoginView").style.display = "block";
-        document.getElementById("adminDashView").style.display = "none";
-        const rem = localStorage.getItem(KEYS.remEmail);
-        if (rem) document.getElementById("loginEmail").value = rem;
+      const name = byId("bName").value.trim(), phone = byId("bPhone").value.trim().replace(/\D/g, "");
+      if (!name || phone.length !== 10) { showToast("bookToast", "Enter name and valid 10-digit WhatsApp number.", "error"); return; }
+      if (!state.seats[bookCtx.plan]) state.seats[bookCtx.plan] = {};
+      state.seats[bookCtx.plan][bookCtx.seat] = { status: activeAdmin ? "booked" : "pending", name, father: byId("bFather").value.trim(), phone, addr: byId("bAddr").value.trim(), joinDate: fmtDDMMYYYY(byId("bDate").value || todayDMY()), utr: byId("bUtr").value.trim(), paidMonths: activeAdmin ? 1 : 0, customFee: null };
+      saveState(); renderSeats(); if (activeAdmin) { renderAdminSeats(); renderRecords(); renderRevenue(); } closeModal("bookModal");
+    }
+    function openAdminModal() { byId("adminModal").classList.add("show"); byId("adminLoginView").style.display = activeAdmin ? "none" : "block"; byId("adminDashView").style.display = activeAdmin ? "block" : "none"; if (activeAdmin) refreshAdminAll(); }
+    async function loginAdmin() {
+      const lock = getLockInfo();
+      if (Date.now() < lock.until) { byId("lockWarn").textContent = `Locked for ${Math.ceil((lock.until - Date.now()) / 1000)}s.`; return; }
+      const email = byId("loginEmail").value.trim().toLowerCase(), rawPass = byId("loginPass").value.trim();
+      if (!email || !rawPass) { showToast("adminToast", "Enter email and password.", "error"); return; }
+      const hashed = await hashPass(rawPass);
+      const found = state.admins.find(a => a.email.toLowerCase() === email && (a.passHash === hashed || (!a.passHash && a.pass === rawPass)));
+      if (!found) {
+        lock.fails = (lock.fails || 0) + 1;
+        if (lock.fails >= 5) { lock.until = Date.now() + 5 * 60 * 1000; lock.fails = 0; byId("lockWarn").textContent = "Locked for 5 minutes due to 5 failed attempts."; }
+        else byId("lockWarn").textContent = `Invalid credentials. ${5 - lock.fails} attempts left.`;
+        setLockInfo(lock); showToast("adminToast", "Invalid email or password.", "error"); return;
       }
-    };
-    document.getElementById("closeAdminBtn").onclick = () => closeModal("adminModal");
-
-    function logoutAdmin() {
-      activeAdmin = null;
-      clearTimeout(idleTimer);
-      document.getElementById("adminDashView").style.display = "none";
-      document.getElementById("adminLoginView").style.display = "block";
-      document.getElementById("loginPass").value = "";
+      if (!found.passHash) { found.passHash = hashed; delete found.pass; saveState(); }
+      setLockInfo({ fails: 0, until: 0 }); byId("lockWarn").textContent = ""; byId("loginPass").value = "";
+      activeAdmin = found; byId("adminLoginView").style.display = "none"; byId("adminDashView").style.display = "block";
+      byId("activeAdminLbl").textContent = `Signed in: ${found.email} (${found.role})`; refreshAdminAll();
     }
-
-    document.getElementById("saveSetupBtn").onclick = () => {
-      const email = document.getElementById("setupEmail").value.trim().toLowerCase(), pass = document.getElementById("setupPass").value.trim();
-      if (!email.includes("@") || pass.length < 4) { showToast("adminToast", "Valid email & min 4-char password daalo.", "error"); return; }
-      const list = [{ email, pass, role: "owner" }];
-      saveAdmins(list); localStorage.setItem(KEYS.remEmail, email);
-      activeAdmin = list[0]; showAdminDash();
-    };
-
-    document.getElementById("loginAdminBtn").onclick = () => {
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase(), pass = document.getElementById("loginPass").value.trim();
-      const found = getAdmins().find(a => a.email === email && a.pass === pass);
-      if (!found) { showToast("adminToast", "Galat email ya password.", "error"); return; }
-      localStorage.setItem(KEYS.remEmail, email);
-      activeAdmin = found; showAdminDash();
-    };
-
-    document.getElementById("forgotPassBtn").onclick = () => {
-      const box = document.getElementById("resetInfoBox"), owner = getAdmins().find(a => a.role === "owner");
-      box.style.display = "block";
-      box.textContent = owner ? "Owner Email: " + owner.email + " | Reset password in Firestore > library > admins." : "Owner account nahi mila.";
-    };
-    document.getElementById("switchEmailBtn").onclick = () => {
-      document.getElementById("loginEmail").value = "";
-      document.getElementById("loginPass").value = "";
-    };
-
-    function showAdminDash() {
-      clearToast("adminToast"); resetIdleTimer();
-      document.getElementById("adminSetupView").style.display = "none";
-      document.getElementById("adminLoginView").style.display = "none";
-      document.getElementById("adminDashView").style.display = "block";
-      document.getElementById("activeAdminLbl").textContent = activeAdmin.email;
-      renderPendingReqs(); renderAdminSeats(); renderRecords(); renderRevenue(); renderTempList(); renderPastStudents(); loadSettingsUI();
-    }
-
-    function switchAdminTab(tab, btn) {
-      ["req", "seats", "records", "revenue", "temp", "past", "settings"].forEach(t => {
-        document.getElementById("aTab-" + t).style.display = t === tab ? "block" : "none";
-      });
-      btn.parentNode.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      if (tab === "req") renderPendingReqs();
-      if (tab === "seats") renderAdminSeats();
-      if (tab === "records") renderRecords();
-      if (tab === "revenue") renderRevenue();
-      if (tab === "temp") renderTempList();
-      if (tab === "past") renderPastStudents();
-      if (tab === "settings") loadSettingsUI();
-    }
-    function setRecFilter(mode) {
-      recFilterMode = mode;
-      document.getElementById("recFilterAll").classList.toggle("active", mode === "all");
-      document.getElementById("recFilterDue").classList.toggle("active", mode === "due");
-      renderRecords();
-    }
-
-    function sendDueReminderWa(name, phone, seat, plan, dueAmt, dueMo) {
-      const digits = String(phone).replace(/\D/g, ""), waNum = digits.length === 10 ? "91" + digits : digits;
-      const msg = "Hello " + name + ",\nReminder from *The Captain's Library*.\nSeat: #" + seat + " (" + (plan === "full" ? "Full Day" : "Half Day") + ")\nPending Fee: *₹" + dueAmt + "* (" + dueMo + " mo)\nPay via UPI (" + (getFees().upiId || DEFAULT_UPI.id) + ") or at desk.";
-      window.open("https://wa.me/" + waNum + "?text=" + encodeURIComponent(msg), "_blank");
-    }
-
-    function renderPendingReqs() {
-      const d = getData(), box = document.getElementById("pendingReqList"); box.innerHTML = ""; let count = 0;
-      ["full", "half"].forEach(plan => {
-        Object.keys(d[plan] || {}).sort((a, b) => a - b).forEach(seat => {
-          const rec = d[plan][seat]; if (!rec || rec.status !== "pending") return; count++;
-          const div = document.createElement("div"); div.className = "req-card";
-          div.innerHTML = '<b style="color:var(--gold)">' + rec.name + '</b> · Seat #' + seat + ' (' + (plan === "full" ? "Full" : "Half") + ')<br>Phone: ' + rec.phone + (rec.utr ? ' · UTR: ' + rec.utr : '') + '<div class="btn-row"><button class="btn-sm btn-ok" onclick="approveReq(\'' + plan + '\',' + seat + ')">Approve</button><button class="btn-sm btn-no" onclick="rejectReq(\'' + plan + '\',' + seat + ')">Reject</button></div>';
-          box.appendChild(div);
-        });
-      });
-      document.getElementById("reqCount").textContent = count;
-      if (!count) box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:14px">No pending requests.</div>';
-    }
-
-    function approveReq(plan, seat) {
-      const d = getData(); if (!d[plan] || !d[plan][seat]) return;
-      d[plan][seat].status = "booked"; saveData(d); const rec = d[plan][seat];
-      const digits = String(rec.phone).replace(/\D/g, ""), waNum = digits.length === 10 ? "91" + digits : digits;
-      window.open("https://wa.me/" + waNum + "?text=" + encodeURIComponent("Welcome to *The Captain's Library*, " + rec.name + "!\nSeat *#" + seat + "* (" + (plan === "full" ? "Full Day" : "Half Day") + ") CONFIRMED.\n" + LIB_ADDR), "_blank");
-      renderPendingReqs(); renderAdminSeats(); renderRecords(); renderRevenue();
-    }
-
-    function rejectReq(plan, seat) {
-      if (!confirm("Reject Seat #" + seat + "?")) return;
-      const d = getData(); if (d[plan]) delete d[plan][seat];
-      saveData(d); renderPendingReqs(); renderAdminSeats();
-    }
-
-    function switchAdminSeatPlan(plan) {
-      currentAdminSeatPlan = plan;
-      document.getElementById("aSeatFullBtn").classList.toggle("active", plan === "full");
-      document.getElementById("aSeatHalfBtn").classList.toggle("active", plan === "half");
-      renderAdminSeats();
-    }
-
+    function logoutAdmin() { activeAdmin = null; byId("adminDashView").style.display = "none"; byId("adminLoginView").style.display = "block"; }
+    function refreshAdminAll() { if (!byId("revMonthPicker").value) byId("revMonthPicker").value = currentMY(); loadSettingsUI(); renderAdminSeats(); renderRecords(); renderRevenue(); renderTempList(); renderPastStudents(); }
+    function switchAdminTab(tab, btn) { ["seats", "records", "revenue", "temp", "past", "settings"].forEach(t => byId("aTab-" + t).style.display = t === tab ? "block" : "none"); btn.parentNode.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+    function setAdminPlan(p) { adminPlan = p; byId("ap-full").classList.toggle("active", p === "full"); byId("ap-half").classList.toggle("active", p === "half"); renderAdminSeats(); }
+    function setSeatFilter(m) { seatFilter = m; ["all", "booked", "pending", "due", "free"].forEach(x => byId("sf-" + x).classList.toggle("active", x === m)); renderAdminSeats(); }
+    function setRecFilter(m) { recFilter = m; byId("rf-all").classList.toggle("active", m === "all"); byId("rf-due").classList.toggle("active", m === "due"); renderRecords(); }
+    function setRevMode(m) { revMode = m; byId("revModeMonth").classList.toggle("active", m === "month"); byId("revModeAll").classList.toggle("active", m === "all"); byId("revMonthPickWrap").style.display = m === "month" ? "block" : "none"; renderRevenue(); }
     function renderAdminSeats() {
-      const d = getData(), map = d[currentAdminSeatPlan] || {}, box = document.getElementById("adminSeatList"); box.innerHTML = "";
+      const map = state.seats[adminPlan] || {}, q = (byId("seatSearch").value || "").toLowerCase(), box = byId("adminSeatList"); box.innerHTML = "";
       for (let i = 1; i <= 72; i++) {
-        const rec = map[i], row = document.createElement("div"); row.className = "seat-row";
-        if (rec && rec.status === "booked") row.innerHTML = '<span><b style="color:#f87171">#' + i + '</b> ' + rec.name + '</span><span><button class="btn-sm btn-warn" style="padding:4px 8px;margin-right:4px" onclick="openEdit(\'' + currentAdminSeatPlan + '\',' + i + ',false)">Edit</button><button class="btn-sm btn-no" style="padding:4px 8px" onclick="vacateSeat(\'' + currentAdminSeatPlan + '\',' + i + ')">Vacate</button></span>';
-        else if (rec && rec.status === "pending") row.innerHTML = '<span><b style="color:#fbbf24">#' + i + '</b> ' + rec.name + ' (Pending)</span><button class="btn-sm btn-ok" style="padding:4px 8px" onclick="approveReq(\'' + currentAdminSeatPlan + '\',' + i + ')">Approve</button>';
-        else row.innerHTML = '<span><b style="color:#4ade80">#' + i + '</b> Available</span><button class="btn-sm btn-ok" style="padding:4px 8px" onclick="openBookModal(\'' + currentAdminSeatPlan + '\',' + i + ')">Assign</button>';
+        const rec = map[i], amt = rec ? getStudentFee(rec, adminPlan, false) : 0, fs = rec ? getFeeStats(rec, amt) : null;
+        if (seatFilter === "booked" && rec?.status !== "booked") continue;
+        if (seatFilter === "pending" && rec?.status !== "pending") continue;
+        if (seatFilter === "due" && (!rec || rec.status !== "booked" || !fs.isDue || amt === 0)) continue;
+        if (seatFilter === "free" && (!rec || rec.status !== "booked" || amt !== 0)) continue;
+        if (q && !String(i).includes(q) && !(rec?.name || "").toLowerCase().includes(q) && !(rec?.phone || "").includes(q)) continue;
+        const row = document.createElement("div"); row.className = "seat-row";
+        if (!rec) row.innerHTML = `<span><b style="color:var(--gold)">Seat #${i}</b> <span class="badge b-avail">AVAILABLE</span></span><button class="btn-act btn-gold" onclick="openBookModal('${adminPlan}', ${i})">Book</button>`;
+        else if (rec.status === "pending") row.innerHTML = `<span><b style="color:var(--gold)">Seat #${i}</b> <span class="badge b-pend">PENDING</span><br><small style="color:var(--muted)">${rec.name} · ${rec.phone}</small></span><span style="display:flex;gap:4px"><button class="btn-act btn-ok" onclick="approveSeat('${adminPlan}', ${i})">Approve</button><button class="btn-act btn-no" onclick="rejectSeat('${adminPlan}', ${i})">✕</button></span>`;
+        else { const bCls = amt === 0 ? "b-free" : (fs.isDue ? "b-due" : "b-clear"), bTxt = amt === 0 ? "FREE" : (fs.isDue ? `DUE ₹${fs.dueAmt}` : "CLEAR"); row.innerHTML = `<span><b style="color:var(--gold)">Seat #${i}</b> <span class="badge ${bCls}">${bTxt}</span><br><small style="color:var(--muted)">${rec.name} · ${rec.phone}</small></span><button class="btn-act btn-gold" onclick="openEdit('${adminPlan}', ${i}, false)">Edit</button>`; }
         box.appendChild(row);
       }
     }
-
+    function approveSeat(p, s) { if (state.seats[p]?.[s]) { state.seats[p][s].status = "booked"; saveState(); renderAdminSeats(); renderRecords(); renderRevenue(); } }
+    function rejectSeat(p, s) { if (state.seats[p]?.[s]) { delete state.seats[p][s]; saveState(); renderAdminSeats(); } }
     function renderRecords() {
-      const d = getData(), q = (document.getElementById("recSearch").value || "").toLowerCase(), box = document.getElementById("recordsList"); box.innerHTML = "";
-      ["full", "half"].forEach(plan => {
-        Object.keys(d[plan] || {}).sort((a, b) => a - b).forEach(seat => {
-          const rec = d[plan][seat]; if (!rec || rec.status !== "booked") return;
-          const amt = getStudentFee(rec, plan, false), fs = getFeeStats(rec, amt);
-          if (recFilterMode === "due" && (!fs.isDue || amt === 0)) return;
-          if (q && !(rec.name || "").toLowerCase().includes(q) && !(rec.phone || "").includes(q) && !String(seat).includes(q)) return;
-          let badge = amt === 0 ? '<span style="color:#38bdf8">FREE</span>' : (fs.isDue ? '<span style="color:#f87171">Due: ₹' + fs.dueAmt + '</span>' : (fs.isAdv ? '<span style="color:#fbbf24">Adv: ₹' + fs.advAmt + '</span>' : '<span style="color:#4ade80">Clear</span>'));
-          const safeName = (rec.name || "").replace(/'/g, "\\'");
-          const div = document.createElement("div"); div.className = "req-card";
-          div.innerHTML = '<b style="color:var(--gold)">' + rec.name + '</b> · #' + seat + ' (' + (plan === "full" ? "Full" : "Half") + ') · ' + badge + '<br>' + rec.phone + ' · ₹' + amt + '/mo · Paid: ' + fs.paidMo + '/' + fs.totalMo + ' mo<div class="btn-row"><button class="btn-sm btn-ok" onclick="addPaidMonth(\'' + plan + '\',' + seat + ')">+1 Mo</button>' + (fs.isDue && amt > 0 ? '<button class="btn-sm btn-wa" onclick="sendDueReminderWa(\'' + safeName + '\',\'' + rec.phone + '\',' + seat + ',\'' + plan + '\',' + fs.dueAmt + ',' + fs.dueMo + ')">Reminder WA</button>' : '') + '<button class="btn-sm btn-warn" onclick="openIdCard(\'' + plan + '\',' + seat + ',false)">ID</button><button class="btn-sm btn-wa" onclick="openFeeSlip(\'' + plan + '\',' + seat + ',false)">Slip</button><button class="btn-sm btn-no" onclick="vacateSeat(\'' + plan + '\',' + seat + ')">Vacate</button></div>';
-          box.appendChild(div);
-        });
-      });
-      if (!box.innerHTML) box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:14px">' + (recFilterMode === "due" ? "Koi pending fee nahi hai!" : "No matching students.") + '</div>';
-    }
-
-    function addPaidMonth(plan, seat) {
-      const d = getData(); if (!d[plan] || !d[plan][seat]) return;
-      d[plan][seat].paidMonths = Number(d[plan][seat].paidMonths || 0) + 1;
-      saveData(d); renderRecords(); renderRevenue();
-    }
-
-    function vacateSeat(plan, seat) {
-      if (!confirm("Vacate Seat #" + seat + " and archive?")) return;
-      const d = getData(), rec = d[plan] && d[plan][seat]; if (!rec) return;
-      const past = getPast(); past.unshift({ ...rec, oldPlan: plan, oldSeat: seat, leftDate: todayISO() });
-      savePast(past); delete d[plan][seat]; saveData(d);
-      renderAdminSeats(); renderRecords(); renderRevenue(); renderPastStudents();
-    }
-
-    function addExpense() {
-      const title = document.getElementById("expTitle").value.trim(), amt = Number(document.getElementById("expAmt").value || 0);
-      if (!title || amt <= 0) { alert("Expense name aur valid amount daalo."); return; }
-      const list = getExpenses(); list.unshift({ title, amt, date: todayISO() }); saveExpenses(list);
-      document.getElementById("expTitle").value = ""; document.getElementById("expAmt").value = ""; renderRevenue();
-    }
-    function deleteExpense(i) { const list = getExpenses(); list.splice(i, 1); saveExpenses(list); renderRevenue(); }
-
-    function renderRevenue() {
-      const d = getData(), temps = getTemps(), exps = getExpenses();
-      let exp = 0, col = 0, pen = 0, dueCnt = 0, fullCol = 0, halfCol = 0, tempCol = 0, totalExp = 0;
-      const dueList = [];
-      ["full", "half"].forEach(plan => {
-        Object.keys(d[plan] || {}).sort((a, b) => a - b).forEach(seat => {
-          const rec = d[plan][seat]; if (!rec || rec.status !== "booked") return;
-          const amt = getStudentFee(rec, plan, false), fs = getFeeStats(rec, amt); if (amt <= 0) return;
-          exp += fs.totalMo * amt; col += fs.paidMo * amt; if (plan === "full") fullCol += fs.paidMo * amt; else halfCol += fs.paidMo * amt;
-          if (fs.isDue) { pen += fs.dueAmt; dueCnt++; dueList.push({ name: rec.name, phone: rec.phone, seat, plan, dueAmt: fs.dueAmt, dueMo: fs.dueMo, isTemp: false }); }
-        });
-      });
-      temps.forEach(t => {
-        const amt = getStudentFee(t, "half", true), fs = getFeeStats(t, amt); if (amt <= 0) return;
-        exp += fs.totalMo * amt; col += fs.paidMo * amt; tempCol += fs.paidMo * amt;
-        if (fs.isDue) { pen += fs.dueAmt; dueCnt++; dueList.push({ name: t.name, phone: t.phone, seat: "TEMP", plan: "half", dueAmt: fs.dueAmt, dueMo: fs.dueMo, isTemp: true }); }
-      });
-      const expBox = document.getElementById("expenseList"); expBox.innerHTML = "";
-      exps.forEach((e, i) => {
-        totalExp += Number(e.amt || 0);
-        const r = document.createElement("div"); r.className = "seat-row";
-        r.innerHTML = '<span>' + e.title + ' <small style="color:var(--muted)">(' + e.date + ')</small></span><span><b style="color:#fbbf24">₹' + e.amt + '</b> <button class="btn-sm btn-no" style="padding:2px 6px;margin-left:4px" onclick="deleteExpense(' + i + ')">×</button></span>';
-        expBox.appendChild(r);
-      });
-      const pct = exp > 0 ? Math.min(100, Math.round((col / exp) * 100)) : 0, net = col - totalExp;
-      document.getElementById("revMonthLbl").textContent = new Date().toLocaleString("en-IN", { month: "short", year: "numeric" });
-      document.getElementById("rExpected").textContent = "₹" + exp; document.getElementById("rCollected").textContent = "₹" + col;
-      document.getElementById("rPending").textContent = "₹" + pen; document.getElementById("rPercent").textContent = pct + "%";
-      document.getElementById("rExpenses").textContent = "₹" + totalExp;
-      const npEl = document.getElementById("rNetProfit"); npEl.textContent = "₹" + net; npEl.style.color = net >= 0 ? "#4ade80" : "#f87171";
-      document.getElementById("rProgressBar").style.width = pct + "%"; document.getElementById("rDueCount").textContent = dueCnt;
-      document.getElementById("rBreakdown").innerHTML = '<span>Full: <b style="color:#f5f2eb">₹' + fullCol + '</b></span><span>Half: <b style="color:#f5f2eb">₹' + halfCol + '</b></span><span>Temp: <b style="color:#f5f2eb">₹' + tempCol + '</b></span>';
-      const box = document.getElementById("revenueDueList"); box.innerHTML = "";
-      if (!dueList.length) { box.innerHTML = '<div class="req-card" style="text-align:center;color:#4ade80">Badhiya! Kisi student ki fee pending nahi hai.</div>'; return; }
-      dueList.forEach(item => {
-        const safeName = (item.name || "").replace(/'/g, "\\'");
-        const div = document.createElement("div"); div.className = "req-card";
-        div.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="color:var(--gold)">' + item.name + '</b> · ' + (item.isTemp ? "TEMP" : "#" + item.seat) + '<br><span style="color:#f87171;font-weight:700">₹' + item.dueAmt + ' due (' + item.dueMo + 'm)</span></div><button class="btn-sm btn-wa" style="flex:0 0 auto;padding:7px 10px" onclick="sendDueReminderWa(\'' + safeName + '\',\'' + item.phone + '\',\'' + item.seat + '\',\'' + item.plan + '\',' + item.dueAmt + ',' + item.dueMo + ')">Reminder WA</button></div>';
+      const q = (byId("recSearch").value || "").toLowerCase(), box = byId("recordsList"); box.innerHTML = "";
+      ["full", "half"].forEach(plan => Object.keys(state.seats[plan] || {}).sort((a, b) => a - b).forEach(seat => {
+        const rec = state.seats[plan][seat]; if (!rec || rec.status !== "booked") return;
+        const amt = getStudentFee(rec, plan, false), fs = getFeeStats(rec, amt);
+        if (recFilter === "due" && (!fs.isDue || amt === 0)) return;
+        if (q && !(rec.name || "").toLowerCase().includes(q) && !(rec.phone || "").includes(q) && !String(seat).includes(q)) return;
+        const bCls = amt === 0 ? "b-free" : (fs.isDue ? "b-due" : "b-clear"), bTxt = amt === 0 ? "FREE" : (fs.isDue ? `DUE ₹${fs.dueAmt}` : "CLEAR");
+        const div = document.createElement("div"); div.className = "panel-card";
+        div.innerHTML = `<b style="color:var(--gold)">Seat #${seat}</b> <span class="badge ${bCls}">${bTxt}</span> · ${plan === "full" ? "Full" : "Half"} (₹${amt}/mo)<br><b>${rec.name}</b> · ${rec.phone}<br><small style="color:var(--muted)">Join: ${fmtDDMMYYYY(rec.joinDate)} · Paid: <b>${fs.paidMo}</b> / ${fs.totalMo} mo</small><div class="btn-row"><button class="btn-act btn-ok" onclick="changePaidMonth('${plan}', ${seat}, 1)">+1 Mo</button><button class="btn-act btn-no" onclick="changePaidMonth('${plan}', ${seat}, -1)">-1 Mo</button><button class="btn-act btn-gold" onclick="openEdit('${plan}', ${seat}, false)">Edit</button><button class="btn-act btn-blue" onclick="openIdCard('${plan}', ${seat}, false)">ID</button><button class="btn-act btn-gold" onclick="openFeeSlip('${plan}', ${seat}, false)">Fee Slip</button><button class="btn-act btn-no" onclick="vacateSeat('${plan}', ${seat})">Remove</button></div>`;
         box.appendChild(div);
+      }));
+    }
+    function changePaidMonth(p, s, d) { const r = state.seats[p]?.[s]; if (!r) return; r.paidMonths = Math.max(0, Number(r.paidMonths || 0) + d); saveState(); renderAdminSeats(); renderRecords(); renderRevenue(); }
+    function vacateSeat(p, s) { const r = state.seats[p]?.[s]; if (!r) return; state.past.unshift({ ...r, oldPlan: p, oldSeat: s, leftDate: todayDMY() }); delete state.seats[p][s]; saveState(); renderAdminSeats(); renderRecords(); renderRevenue(); renderPastStudents(); showToast("adminToast", `Seat #${s} archived to Past!`, "success"); }
+    function addExpense() { const t = byId("expTitle").value.trim(), a = Number(byId("expAmt").value || 0); if (!t || a <= 0) return; state.expenses.unshift({ title: t, amt: a, date: todayDMY() }); byId("expTitle").value = ""; byId("expAmt").value = ""; saveState(); renderRevenue(); }
+    function deleteExpense(i) { state.expenses.splice(i, 1); saveState(); renderRevenue(); }
+    function renderRevenue() {
+      const selMY = byId("revMonthPicker").value || currentMY(), isMonth = revMode === "month";
+      byId("revCardTitle").textContent = isMonth ? "Monthly Summary" : "All Time Summary"; byId("revMonthLbl").textContent = isMonth ? selMY : "Lifetime";
+      let expected = 0, collected = 0, pending = 0;
+      ["full", "half"].forEach(plan => Object.values(state.seats[plan] || {}).forEach(rec => {
+        if (!rec || rec.status !== "booked") return;
+        const amt = getStudentFee(rec, plan, false), fs = getFeeStats(rec, amt);
+        if (isMonth) { expected += amt; if (!fs.isDue) collected += amt; else pending += amt; }
+        else { expected += fs.totalMo * amt; collected += Math.min(fs.paidMo, fs.totalMo) * amt; pending += fs.dueAmt; }
+      }));
+      const expTotal = (isMonth ? state.expenses.filter(x => getMonthYear(x.date) === selMY) : state.expenses).reduce((s, x) => s + Number(x.amt || 0), 0), net = collected - expTotal;
+      byId("rExpected").textContent = "₹" + expected; byId("rCollected").textContent = "₹" + collected; byId("rPending").textContent = "₹" + pending; byId("rExpenses").textContent = "₹" + expTotal;
+      byId("rNetProfit").textContent = "₹" + net; byId("rNetProfit").style.color = net >= 0 ? "#4ade80" : "#f87171";
+      byId("expenseList").innerHTML = state.expenses.map((x, i) => `<div class="seat-row"><span>${x.title} <small style="color:var(--muted)">(${fmtDDMMYYYY(x.date)})</small></span><span><b style="color:#fbbf24">₹${x.amt}</b> <button class="btn-act btn-no" style="padding:2px 6px" onclick="deleteExpense(${i})">✕</button></span></div>`).join("");
+    }
+    function exportRevenueCsv() { const csv = `Mode,${revMode}\nExpected,${byId("rExpected").textContent}\nCollected,${byId("rCollected").textContent}\nPending,${byId("rPending").textContent}\nExpenses,${byId("rExpenses").textContent}\nNet Profit,${byId("rNetProfit").textContent}`; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `Captains_Library_Revenue_${todayDMY()}.csv`; a.click(); }
+    function openTempModal() { ["tName", "tFather", "tPhone", "tSeat", "tFee"].forEach(id => byId(id).value = ""); byId("tempModal").classList.add("show"); }
+    function saveTemp() { const n = byId("tName").value.trim(), p = byId("tPhone").value.trim(); if (!n || !p) return; state.temps.unshift({ name: n, father: byId("tFather").value.trim(), phone: p, seat: byId("tSeat").value.trim() || "Temp", joinDate: todayDMY(), paidMonths: 1, customFee: byId("tFee").value === "" ? null : Number(byId("tFee").value) }); saveState(); renderTempList(); closeModal("tempModal"); }
+    function renderTempList() { byId("tempList").innerHTML = state.temps.map((t, i) => `<div class="seat-row"><span><b style="color:var(--gold)">${t.name}</b> (${t.seat || "Temp"}) · ${t.phone}</span><span style="display:flex;gap:4px"><button class="btn-act btn-blue" onclick="openIdCard('temp', ${i}, true)">ID</button><button class="btn-act btn-gold" onclick="openFeeSlip('temp', ${i}, true)">Slip</button><button class="btn-act btn-no" onclick="state.temps.splice(${i},1);saveState();renderTempList();">Remove</button></span></div>`).join("") || `<div style="font-size:12px;color:var(--muted);text-align:center">No temp students.</div>`; }
+    function renderPastStudents() { const q = (byId("pastSearch").value || "").toLowerCase(); byId("pastList").innerHTML = state.past.filter(p => !q || (p.name || "").toLowerCase().includes(q) || (p.phone || "").includes(q)).map((p, i) => `<div class="panel-card"><b style="color:var(--gold)">${p.name}</b> · ${p.oldPlan} #${p.oldSeat} · Left: ${fmtDDMMYYYY(p.leftDate)}<div class="btn-row"><button class="btn-act btn-ok" onclick="openReAllot(${i})">Re-Allot</button><button class="btn-act btn-no" onclick="state.past.splice(${i},1);saveState();renderPastStudents();">Delete</button></div></div>`).join("") || `<div style="font-size:12px;color:var(--muted);text-align:center">No past students.</div>`; }
+    function openReAllot(i) { reAllotIdx = i; byId("raStudentLbl").textContent = state.past[i].name; fillReAllotSeats(); byId("reAllotModal").classList.add("show"); }
+    function fillReAllotSeats() { const p = byId("raPlan").value; byId("raSeatWrap").style.display = p === "temp" ? "none" : "block"; if (p !== "temp") { const m = state.seats[p] || {}; byId("raSeat").innerHTML = Array.from({ length: 72 }, (_, idx) => idx + 1).filter(n => !m[n]).map(n => `<option value="${n}">Seat #${n}</option>`).join(""); } }
+    function confirmReAllot() { const p = byId("raPlan").value, d = state.past[reAllotIdx]; if (!d) return; if (p === "temp") state.temps.unshift({ name: d.name, father: d.father || "", phone: d.phone, seat: "Temp", joinDate: todayDMY(), paidMonths: 1, customFee: d.customFee ?? null }); else { const s = Number(byId("raSeat").value); if (!s) return; state.seats[p][s] = { status: "booked", name: d.name, father: d.father || "", phone: d.phone, addr: d.addr || "", joinDate: todayDMY(), paidMonths: 1, customFee: d.customFee ?? null }; } state.past.splice(reAllotIdx, 1); saveState(); renderPastStudents(); renderAdminSeats(); renderRecords(); renderTempList(); closeModal("reAllotModal"); }
+    function openEdit(p, k, isT) { editCtx = { plan: p, key: k, isTemp: isT }; const r = isT ? state.temps[k] : state.seats[p][k]; if (!r) return; byId("editTitle").textContent = isT ? "Edit Temp Student" : `Edit Seat #${k}`; byId("eName").value = r.name || ""; byId("eFather").value = r.father || ""; byId("ePhone").value = r.phone || ""; byId("eAddr").value = r.addr || ""; byId("eDate").value = fmtDDMMYYYY(r.joinDate || todayDMY()); byId("eCustomFee").value = r.customFee ?? ""; byId("ePaidMo").value = r.paidMonths ?? 0; byId("editModal").classList.add("show"); }
+    function saveEdit() { if (!editCtx) return; const r = state.seats[editCtx.plan]?.[editCtx.key]; if (!r) return; r.name = byId("eName").value.trim(); r.father = byId("eFather").value.trim(); r.phone = byId("ePhone").value.trim(); r.addr = byId("eAddr").value.trim(); r.joinDate = fmtDDMMYYYY(byId("eDate").value || todayDMY()); r.customFee = byId("eCustomFee").value.trim() === "" ? null : Number(byId("eCustomFee").value); r.paidMonths = Number(byId("ePaidMo").value || 0); saveState(); renderAdminSeats(); renderRecords(); renderRevenue(); closeModal("editModal"); }
+    function loadSettingsUI() { byId("showFeesPublicChk").checked = !!state.fees.showPublic; byId("feeFullInp").value = state.fees.full || 800; byId("feeHalfInp").value = state.fees.half || 500; byId("feeTempInp").value = state.fees.temp || 500; byId("upiIdInp").value = state.fees.upiId || "9649014344@nyes"; byId("upiNameInp").value = state.fees.upiName || "PRADEEP KUMAR MEENA"; byId("offerTxtInp").value = state.fees.offer || ""; renderCoAdmins(); }
+    function saveFeesSettings() { state.fees.showPublic = byId("showFeesPublicChk").checked; state.fees.full = Number(byId("feeFullInp").value || 800); state.fees.half = Number(byId("feeHalfInp").value || 500); state.fees.temp = Number(byId("feeTempInp").value || 500); state.fees.upiId = byId("upiIdInp").value.trim(); state.fees.upiName = byId("upiNameInp").value.trim(); state.fees.offer = byId("offerTxtInp").value.trim(); saveState(); showToast("adminToast", "Fees & UPI saved!", "success"); }
+    async function changeMyPassword() { const np = byId("newMyPass").value.trim(); if (np.length < 6) { showToast("adminToast", "Min 6 characters required.", "error"); return; } const i = state.admins.findIndex(a => a.email === activeAdmin.email); if (i >= 0) { state.admins[i].passHash = await hashPass(np); delete state.admins[i].pass; activeAdmin = state.admins[i]; byId("newMyPass").value = ""; saveState(); showToast("adminToast", "Password hashed & updated!", "success"); } }
+    function renderCoAdmins() { byId("coAdminList").innerHTML = state.admins.map((a, i) => `<div class="seat-row"><span>${a.email} <small style="color:var(--gold)">(${a.role})</small></span>${a.role === "owner" ? "" : `<button class="btn-act btn-no" onclick="state.admins.splice(${i},1);saveState();renderCoAdmins();">Remove</button>`}</div>`).join(""); }
+    async function addCoAdmin() { const e = byId("coEmail").value.trim().toLowerCase(), p = byId("coPass").value.trim(); if (!e.includes("@") || p.length < 6) { showToast("adminToast", "Valid email & 6+ char password required.", "error"); return; } state.admins.push({ email: e, passHash: await hashPass(p), role: "co-admin" }); byId("coEmail").value = ""; byId("coPass").value = ""; saveState(); renderCoAdmins(); }
+    function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = `Captains_Library_Backup_${todayDMY()}.json`; a.click(); }
+    function importBackup(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = { ...defaultState(), ...JSON.parse(r.result) }; saveState(); refreshAdminAll(); runFestivalMode(); showToast("adminToast", "Backup imported!", "success"); } catch (e) { showToast("adminToast", "Invalid backup file.", "error"); } }; r.readAsText(f); }
+    function drawLibraryWatermark(x, cx, cy, r) {
+      x.save(); x.translate(cx, cy); x.strokeStyle = "rgba(230,194,101,0.08)"; x.lineWidth = 6;
+      x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.arc(0, 0, r * 0.72, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.moveTo(-r * 1.1, 0); x.lineTo(r * 1.1, 0); x.moveTo(0, -r * 1.1); x.lineTo(0, r * 1.1); x.stroke();
+      x.fillStyle = "rgba(230,194,101,0.07)"; x.font = `bold ${Math.round(r * 0.28)}px Georgia, serif`; x.textAlign = "center";
+      x.fillText("THE CAPTAIN'S LIBRARY", 0, 10); x.restore();
+    }
+    function openIdCard(plan, seat, isTemp) {
+      const rec = isTemp ? state.temps[seat] : state.seats[plan][seat];
+      currentCardCtx = { rec, plan, seat, isTemp, amt: getStudentFee(rec, plan, isTemp) };
+      const label = isTemp ? "TEMP HALF-DAY" : `${plan === "full" ? "FULL DAY" : "HALF DAY"} · SEAT #${seat}`;
+      byId("idCardPreview").innerHTML = `<div style="text-align:center;color:var(--gold);font-family:Playfair Display,serif;font-size:19px">${LIB_NAME}</div><div class="kv-row"><span>Student</span><span>${rec.name}</span></div><div class="kv-row"><span>Plan / Seat</span><span>${label}</span></div><div class="kv-row"><span>WhatsApp</span><span>${rec.phone}</span></div><div class="kv-row"><span>Joined</span><span>${fmtDDMMYYYY(rec.joinDate)}</span></div>`;
+      byId("idWaLink").href = `https://wa.me/91${String(rec.phone).replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(`Your ${LIB_NAME} Student ID Card\nName: ${rec.name}\nPlan: ${label}`)}`;
+      byId("idCardModal").classList.add("show");
+    }
+    function downloadIdCardPng() {
+      if (!currentCardCtx) return; const { rec, plan, seat, isTemp } = currentCardCtx;
+      const c = document.createElement("canvas"); c.width = 1080; c.height = 680; const x = c.getContext("2d");
+      const g = x.createLinearGradient(0, 0, 1080, 680); g.addColorStop(0, "#0d2b32"); g.addColorStop(0.5, "#061619"); g.addColorStop(1, "#030c0e");
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 680); drawLibraryWatermark(x, 540, 360, 210);
+      x.strokeStyle = "#e6c265"; x.lineWidth = 8; x.strokeRect(24, 24, 1032, 632);
+      x.strokeStyle = "rgba(230,194,101,0.4)"; x.lineWidth = 2; x.strokeRect(40, 40, 1000, 600);
+      x.textAlign = "center"; x.fillStyle = "#e6c265"; x.font = "bold 50px Georgia, serif"; x.fillText(LIB_NAME, 540, 118);
+      x.fillStyle = "#4ade80"; x.font = "bold 22px system-ui, sans-serif"; x.fillText("STUDENT IDENTITY CARD", 540, 158);
+      x.fillStyle = "#9cb3b7"; x.font = "20px system-ui, sans-serif"; x.fillText(LIB_ADDR, 540, 192);
+      x.textAlign = "left"; x.fillStyle = "rgba(230,194,101,0.12)"; x.fillRect(88, 246, 210, 240);
+      x.strokeStyle = "#e6c265"; x.lineWidth = 3; x.strokeRect(88, 246, 210, 240);
+      x.fillStyle = "#e6c265"; x.font = "bold 84px Georgia, serif"; x.textAlign = "center"; x.fillText((rec.name || "S").slice(0, 1).toUpperCase(), 193, 392);
+      x.textAlign = "left";
+      [["STUDENT NAME", rec.name || "-"], ["FATHER'S NAME", rec.father || "-"], ["SEAT / SHIFT", isTemp ? "Temp Half-Day" : `Seat #${seat} · ${plan === "full" ? "Full Day" : "Half Day"}`], ["WHATSAPP NO.", rec.phone || "-"], ["JOINED / VALID TILL", `${fmtDDMMYYYY(rec.joinDate)} → ${addDaysDMY(rec.joinDate || todayDMY(), 30)}`]].forEach((rw, idx) => {
+        const y = 266 + idx * 54; x.fillStyle = "#9cb3b7"; x.font = "bold 14px system-ui, sans-serif"; x.fillText(rw[0], 340, y);
+        x.fillStyle = "#f5f2eb"; x.font = "bold 24px system-ui, sans-serif"; x.fillText(rw[1], 340, y + 26);
       });
+      x.fillStyle = "#22c55e"; x.fillRect(88, 540, 210, 46); x.fillStyle = "#041209"; x.font = "bold 20px system-ui, sans-serif"; x.textAlign = "center"; x.fillText("ACTIVE MEMBER", 193, 570);
+      x.textAlign = "right"; x.fillStyle = "#e6c265"; x.font = "bold 20px system-ui, sans-serif"; x.fillText(`Helpline: ${LIB_PHONE}  |  Authorized Signatory: Pradeep Meena (Owner)`, 992, 570);
+      const a = document.createElement("a"); a.download = `HD_ID_${(rec.name || "Student").replace(/\s+/g, "_")}.png`; a.href = c.toDataURL("image/png"); a.click();
+    }
+    function openFeeSlip(plan, seat, isTemp) {
+      const rec = isTemp ? state.temps[seat] : state.seats[plan][seat], amt = getStudentFee(rec, plan, isTemp);
+      currentCardCtx = { rec, plan, seat, isTemp, amt };
+      byId("fsRecNo").value = `TCL-2026-${Math.floor(100 + Math.random() * 899)}`;
+      byId("fsIssueDate").value = todayDMY(); byId("fsName").value = rec.name || ""; byId("fsFather").value = rec.father || ""; byId("fsPhone").value = rec.phone || "";
+      byId("fsSeatLbl").value = isTemp ? `Seat #${rec.seat || "Temp"} (Temp Slot)` : `Seat #${seat}`;
+      byId("fsPlanLbl").value = isTemp ? "Temp Half-Day" : (plan === "full" ? "Full Day" : "Half Day");
+      byId("fsAmt").value = amt; byId("fsLocker").value = 0; byId("fsValidFrom").value = todayDMY(); byId("fsNextDue").value = addDaysDMY(todayDMY(), 30);
+      refreshFeeSlipPreview(); byId("feeSlipModal").classList.add("show");
+    }
+    function syncFsNextDue() { const d = byId("fsIssueDate").value || todayDMY(); byId("fsValidFrom").value = d; byId("fsNextDue").value = addDaysDMY(d, 30); refreshFeeSlipPreview(); }
+    function refreshFeeSlipPreview() {
+      const total = Number(byId("fsAmt").value || 0) + Number(byId("fsLocker").value || 0);
+      const phone = String(byId("fsPhone").value || "").replace(/\D/g, "").slice(-10);
+      const upi = state.fees.upiId || "9649014344@nyes", upiName = state.fees.upiName || "PRADEEP KUMAR MEENA";
+      const upiLink = `upi://pay?pa=${upi}&pn=${encodeURIComponent(upiName)}&am=${total}&cu=INR`;
+      byId("feeSlipPreview").innerHTML = `<div style="text-align:center;color:var(--gold);font-family:Playfair Display,serif;font-size:18px;margin-bottom:6px">Official Payment Receipt</div><div class="kv-row"><span>S. No. / Issue</span><span>${byId("fsRecNo").value} · ${fmtDDMMYYYY(byId("fsIssueDate").value)}</span></div><div class="kv-row"><span>Student</span><span>${byId("fsName").value} (${byId("fsSeatLbl").value})</span></div><div class="kv-row"><span>Valid</span><span>${fmtDDMMYYYY(byId("fsValidFrom").value)} → ${fmtDDMMYYYY(byId("fsNextDue").value)}</span></div><div class="kv-row"><span>Total Amount</span><span style="color:#4ade80;font-weight:800">₹${total} (${byId("fsStamp").value})</span></div>`;
+      const msg = `Official Payment Receipt — ${LIB_NAME}\nS.No: ${byId("fsRecNo").value}\nStudent: ${byId("fsName").value}\nSeat: ${byId("fsSeatLbl").value}\nTotal: ₹${total}\nValid: ${fmtDDMMYYYY(byId("fsValidFrom").value)} to ${fmtDDMMYYYY(byId("fsNextDue").value)}\nUPI Pay Link: ${upiLink}`;
+      byId("fsWaLink").href = `https://wa.me/91${phone}?text=${encodeURIComponent(msg)}`;
+    }
+    function downloadFeeSlipPng() {
+      const total = Number(byId("fsAmt").value || 0) + Number(byId("fsLocker").value || 0);
+      const c = document.createElement("canvas"); c.width = 1080; c.height = 720; const x = c.getContext("2d");
+      const g = x.createLinearGradient(0, 0, 1080, 720); g.addColorStop(0, "#0d2b32"); g.addColorStop(0.5, "#061619"); g.addColorStop(1, "#030c0e");
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 720); drawLibraryWatermark(x, 540, 380, 220);
+      x.strokeStyle = "#e6c265"; x.lineWidth = 8; x.strokeRect(24, 24, 1032, 672);
+      x.strokeStyle = "rgba(230,194,101,0.38)"; x.lineWidth = 2; x.strokeRect(40, 40, 1000, 640);
+      x.textAlign = "center"; x.fillStyle = "#e6c265"; x.font = "bold 52px Georgia, serif"; x.fillText(LIB_NAME, 540, 106);
+      x.fillStyle = "#4ade80"; x.font = "bold 20px system-ui, sans-serif"; x.fillText("OFFICIAL PAYMENT RECEIPT", 540, 140);
+      x.fillStyle = "#9cb3b7"; x.font = "18px system-ui, sans-serif"; x.fillText(`${LIB_ADDR}  ·  ${LIB_PHONE}`, 540, 170);
+      x.fillStyle = "rgba(11,36,41,0.75)"; x.fillRect(68, 198, 944, 340); x.strokeStyle = "rgba(230,194,101,0.35)"; x.lineWidth = 2; x.strokeRect(68, 198, 944, 340);
+      const drawKV = (lx, ly, lbl, val, right) => { x.textAlign = right ? "right" : "left"; x.fillStyle = "#9cb3b7"; x.font = "bold 14px system-ui, sans-serif"; x.fillText(lbl, lx, ly); x.fillStyle = "#f5f2eb"; x.font = "bold 24px system-ui, sans-serif"; x.fillText(val || "-", lx, ly + 28); };
+      drawKV(98, 232, "RECEIPT / S. NO.", byId("fsRecNo").value, false); drawKV(982, 232, "ISSUE DATE", fmtDDMMYYYY(byId("fsIssueDate").value), true);
+      drawKV(98, 304, "STUDENT NAME", byId("fsName").value, false); drawKV(560, 304, "FATHER'S NAME", byId("fsFather").value || "-", false);
+      drawKV(98, 376, "WHATSAPP NUMBER", byId("fsPhone").value, false); drawKV(560, 376, "SEAT NUMBER", byId("fsSeatLbl").value, false);
+      drawKV(98, 448, "PLAN / TIME SLOT", `${byId("fsPlanLbl").value} (Locker: ₹${byId("fsLocker").value || 0})`, false); drawKV(560, 448, "VALID FROM → TILL", `${fmtDDMMYYYY(byId("fsValidFrom").value)} → ${fmtDDMMYYYY(byId("fsNextDue").value)}`, false);
+      x.fillStyle = "#e6c265"; x.textAlign = "left"; x.font = "bold 16px system-ui, sans-serif"; x.fillText("TOTAL AMOUNT", 98, 594); x.font = "bold 46px system-ui, sans-serif"; x.fillText(`₹${total}`, 98, 642);
+      x.save(); x.translate(880, 610); x.rotate(-0.14); x.strokeStyle = byId("fsStamp").value === "DUE" ? "#ef4444" : "#22c55e"; x.lineWidth = 5; x.strokeRect(-90, -34, 180, 68); x.fillStyle = x.strokeStyle; x.font = "bold 34px system-ui, sans-serif"; x.textAlign = "center"; x.fillText(byId("fsStamp").value, 0, 12); x.restore();
+      x.textAlign = "center"; x.fillStyle = "#e6c265"; x.font = "bold 15px system-ui, sans-serif"; x.fillText(`Authorized Signatory: ${byId("fsReceivedBy").value}  ·  Alt: ${LIB_ALT_PHONES}`, 540, 640);
+      x.fillStyle = "#9cb3b7"; x.font = "15px system-ui, sans-serif"; x.fillText(`1. Please collect the receipt after successful payment. Thank you.  |  2. Fees once paid are non-refundable.`, 540, 666);
+      const a = document.createElement("a"); a.download = `Luxury_FeeSlip_${(byId("fsName").value || "Student").replace(/\s+/g, "_")}.png`; a.href = c.toDataURL("image/png"); a.click();
     }
 
-    function exportRevenueCsv() {
-      const d = getData(), temps = getTemps(); let csv = "Name,Phone,Seat,Plan,Fee,PaidMo,TotalMo,DueAmt,Status\n";
-      ["full", "half"].forEach(plan => { Object.keys(d[plan] || {}).sort((a, b) => a - b).forEach(seat => { const r = d[plan][seat]; if (!r || r.status !== "booked") return; const a = getStudentFee(r, plan, false), fs = getFeeStats(r, a); csv += `"${r.name}","${r.phone}","${seat}","${plan}",${a},${fs.paidMo},${fs.totalMo},${fs.dueAmt},"${a===0?"FREE":(fs.isDue?"DUE":"CLEAR")}"\n`; }); });
-      temps.forEach(t => { const a = getStudentFee(t, "half", true), fs = getFeeStats(t, a); csv += `"${t.name}","${t.phone}","TEMP","temp",${a},${fs.paidMo},${fs.totalMo},${fs.dueAmt},"${a===0?"FREE":(fs.isDue?"DUE":"CLEAR")}"\n`; });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = "Captains_Library_Revenue_" + todayISO() + ".csv"; a.click();
-    }
-
-    function shareRevenueSummaryWa() {
-      const msg = "*The Captain's Library — Revenue Report*\nDate: " + todayISO() + "\nCollected: " + document.getElementById("rCollected").textContent + "\nPending: " + document.getElementById("rPending").textContent + "\nExpenses: " + document.getElementById("rExpenses").textContent + "\nNet Profit: " + document.getElementById("rNetProfit").textContent + "\nCollection: " + document.getElementById("rPercent").textContent;
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    }
-    function openTempModal() { document.getElementById("tDate").value = todayISO(); ["tName","tFather","tPhone","tAddr","tCustomFee"].forEach(id => document.getElementById(id).value = ""); clearToast("tempToast"); document.getElementById("tempModal").classList.add("show"); }
-    document.getElementById("saveTempBtn").onclick = () => {
-      const name = document.getElementById("tName").value.trim(), phone = document.getElementById("tPhone").value.trim().replace(/\D/g, "");
-      if (!name || phone.length !== 10) { showToast("tempToast", "Valid name & 10-digit number daalo.", "error"); return; }
-      const temps = getTemps(), cf = document.getElementById("tCustomFee").value.trim();
-      temps.unshift({ name, father:document.getElementById("tFather").value.trim(), phone, addr:document.getElementById("tAddr").value.trim(), joinDate:document.getElementById("tDate").value || todayISO(), customFee:cf===""?null:Number(cf), paidMonths:1 });
-      saveTemps(temps); renderTempList(); renderRevenue(); closeModal("tempModal");
-    };
-    function renderTempList() {
-      const temps = getTemps(), box = document.getElementById("tempList"); document.getElementById("tempCount").textContent = temps.length; box.innerHTML = "";
-      temps.forEach((t, i) => { const div = document.createElement("div"); div.className = "req-card"; div.innerHTML = '<b style="color:var(--gold)">' + t.name + '</b> (Temp) · ₹' + getStudentFee(t,"half",true) + '/mo<br>' + t.phone + '<div class="btn-row"><button class="btn-sm btn-warn" onclick="openEdit(\'temp\',' + i + ',true)">Edit</button><button class="btn-sm btn-ok" onclick="openIdCard(\'temp\',' + i + ',true)">ID</button><button class="btn-sm btn-wa" onclick="openFeeSlip(\'temp\',' + i + ',true)">Slip</button><button class="btn-sm btn-no" onclick="removeTemp(' + i + ')">Del</button></div>'; box.appendChild(div); });
-      if (!temps.length) box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:14px">No temp students.</div>';
-    }
-    function removeTemp(i) { if (!confirm("Delete temp student?")) return; const t = getTemps(); t.splice(i, 1); saveTemps(t); renderTempList(); renderRevenue(); }
-    function renderPastStudents() {
-      const list = getPast(), q = (document.getElementById("pastSearch").value || "").toLowerCase(), box = document.getElementById("pastList"); document.getElementById("pastCount").textContent = list.length; box.innerHTML = "";
-      list.forEach((p, i) => { if (q && !(p.name || "").toLowerCase().includes(q) && !(p.phone || "").includes(q)) return; const div = document.createElement("div"); div.className = "req-card"; div.innerHTML = '<b style="color:var(--gold)">' + p.name + '</b> · Left: ' + (p.leftDate || "") + '<br>Old Seat: #' + (p.oldSeat || "-") + ' · ' + p.phone + '<div class="btn-row"><button class="btn-sm btn-ok" onclick="openReAllot(' + i + ')">Re-Allot Seat</button></div>'; box.appendChild(div); });
-      if (!box.innerHTML) box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:14px">No past students.</div>';
-    }
-    function openReAllot(i) { reAllotIndex = i; const p = getPast()[i]; if (!p) return; document.getElementById("reAllotName").textContent = "Re-allot: " + p.name; fillAvailableSeatsForReAllot(); document.getElementById("reAllotModal").classList.add("show"); }
-    function fillAvailableSeatsForReAllot() { const plan = document.getElementById("raPlan").value, map = getData()[plan] || {}, sel = document.getElementById("raSeat"); sel.innerHTML = ""; for (let i = 1; i <= 72; i++) if (!map[i]) { const o = document.createElement("option"); o.value = i; o.textContent = "Seat #" + i; sel.appendChild(o); } }
-    document.getElementById("confirmReAllotBtn").onclick = () => { const past = getPast(), p = past[reAllotIndex]; if (!p) return; const plan = document.getElementById("raPlan").value, seat = Number(document.getElementById("raSeat").value), d = getData(); if (!d[plan]) d[plan] = {}; d[plan][seat] = { status:"booked", name:p.name, father:p.father||"", phone:p.phone, addr:p.addr||"", joinDate:todayISO(), paidMonths:1, customFee:p.customFee??null }; saveData(d); past.splice(reAllotIndex, 1); savePast(past); closeModal("reAllotModal"); renderPastStudents(); renderAdminSeats(); renderRecords(); renderRevenue(); };
-
-    function openEdit(plan, key, isTemp) { editCtx = { plan, key, isTemp }; const r = isTemp ? getTemps()[key] : (getData()[plan] && getData()[plan][key]); if (!r) return; document.getElementById("editTitle").textContent = isTemp ? "Edit Temp" : "Edit Seat #" + key; document.getElementById("eName").value = r.name||""; document.getElementById("eFather").value = r.father||""; document.getElementById("ePhone").value = r.phone||""; document.getElementById("eAddr").value = r.addr||""; document.getElementById("eDate").value = r.joinDate||todayISO(); document.getElementById("eCustomFee").value = r.customFee??""; document.getElementById("ePaidMo").value = r.paidMonths||0; clearToast("editToast"); document.getElementById("editModal").classList.add("show"); }
-    document.getElementById("saveEditBtn").onclick = () => { if (!editCtx) return; const cf = document.getElementById("eCustomFee").value.trim(), upd = { name:document.getElementById("eName").value.trim(), father:document.getElementById("eFather").value.trim(), phone:document.getElementById("ePhone").value.trim(), addr:document.getElementById("eAddr").value.trim(), joinDate:document.getElementById("eDate").value||todayISO(), customFee:cf===""?null:Number(cf), paidMonths:Number(document.getElementById("ePaidMo").value||0) }; if (editCtx.isTemp) { const t = getTemps(); t[editCtx.key] = { ...t[editCtx.key], ...upd }; saveTemps(t); renderTempList(); } else { const d = getData(); d[editCtx.plan][editCtx.key] = { ...d[editCtx.plan][editCtx.key], ...upd }; saveData(d); renderAdminSeats(); renderRecords(); } renderRevenue(); closeModal("editModal"); };
-
-    function buildCanvasPng(title, rows, footer) {
-      const cv = document.createElement("canvas"); cv.width = 720; cv.height = 180 + rows.length * 46; const ctx = cv.getContext("2d");
-      ctx.fillStyle = "#06161a"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.strokeStyle = "#e6c265"; ctx.lineWidth = 4; ctx.strokeRect(18, 18, cv.width-36, cv.height-36);
-      ctx.fillStyle = "#e6c265"; ctx.font = "bold 28px serif"; ctx.textAlign = "center"; ctx.fillText("THE CAPTAIN'S LIBRARY", cv.width/2, 64);
-      ctx.fillStyle = "#f5f2eb"; ctx.font = "bold 17px sans-serif"; ctx.fillText(title, cv.width/2, 94); ctx.textAlign = "left";
-      rows.forEach((r, i) => { const y = 142 + i*44; ctx.fillStyle = "#9cb3b7"; ctx.font = "16px sans-serif"; ctx.fillText(r[0], 46, y); ctx.fillStyle = "#f5f2eb"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "right"; ctx.fillText(String(r[1]), cv.width-46, y); ctx.textAlign = "left"; });
-      ctx.fillStyle = "#9cb3b7"; ctx.font = "13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(footer, cv.width/2, cv.height-32); return cv;
-    }
-    function sharePngDirect(cv, fname, toastId) { cv.toBlob(async blob => { const file = new File([blob], fname, { type:"image/png" }); if (navigator.canShare && navigator.canShare({ files:[file] })) { try { await navigator.share({ files:[file] }); showToast(toastId, "Share sheet khul gayi!", "success"); } catch(e) { if (e.name !== "AbortError") showToast(toastId, "Save PNG + Open WA try karo.", "error"); } } else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; a.click(); showToast(toastId, "PNG download ho gayi.", "error"); } }, "image/png"); }
-    function downloadAndOpenWa(type) {
-      const obj = type === "id" ? currentIdObj : currentFsObj; if (!obj || !obj.phone) { alert("Student ka WhatsApp number nahi mila."); return; }
-      if (type === "id") downloadIdCardPng(); else downloadFeeSlipPng();
-      const digits = String(obj.phone).replace(/\D/g, ""), waNum = digits.length === 10 ? "91" + digits : digits;
-      const msg = type === "id" ? ("Hello " + obj.name + ",\nWelcome to *The Captain's Library*!\nSeat: " + obj.seat + " | Plan: " + obj.plan + "\nFee: " + obj.fee + "\n(Digital ID Card attached)") : ("Hello " + obj.name + ",\n*The Captain's Library — Fee Receipt*\nSeat: " + obj.seat + " | Status: " + obj.balanceStatus + "\nNext Due: " + document.getElementById("fsNextDue").value + "\n(Fee Slip PNG attached)");
-      setTimeout(() => window.open("https://wa.me/" + waNum + "?text=" + encodeURIComponent(msg), "_blank"), 400);
-    }
-    function openIdCard(plan, seatNum, isTemp) { const rec = isTemp ? getTemps()[seatNum] : (getData()[plan] && getData()[plan][seatNum]); if (!rec) return; const amt = getStudentFee(rec, plan, isTemp); currentIdObj = { name:rec.name, father:rec.father||"-", phone:rec.phone, seat:isTemp?"TEMP":"#"+seatNum, plan:isTemp?"Temp Half":(plan==="full"?"Full Day":"Half Day"), fee:"₹"+amt+"/mo", join:rec.joinDate||todayISO() }; document.getElementById("idCardPreview").innerHTML = '<div style="text-align:center;color:var(--gold);font-weight:700;margin-bottom:6px">DIGITAL STUDENT ID CARD</div><div class="detail-kv"><span>Name</span><span>'+currentIdObj.name+'</span></div><div class="detail-kv"><span>Phone</span><span>'+currentIdObj.phone+'</span></div><div class="detail-kv"><span>Seat / Plan</span><span>'+currentIdObj.seat+' · '+currentIdObj.plan+'</span></div><div class="detail-kv"><span>Fee</span><span>'+currentIdObj.fee+'</span></div>'; clearToast("idToast"); document.getElementById("idCardModal").classList.add("show"); }
-    function downloadIdCardPng() { if (!currentIdObj) return; const cv = buildCanvasPng("DIGITAL STUDENT ID CARD", [["Name",currentIdObj.name],["Father",currentIdObj.father],["Phone",currentIdObj.phone],["Seat / Plan",currentIdObj.seat+" | "+currentIdObj.plan],["Monthly Fee",currentIdObj.fee],["Joining",currentIdObj.join]], LIB_ADDR+" · "+LIB_PHONE); cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "ID_"+currentIdObj.name.replace(/\s+/g,"_")+".png"; a.click(); }, "image/png"); }
-    function shareIdCardPng() { if (!currentIdObj) return; const cv = buildCanvasPng("DIGITAL STUDENT ID CARD", [["Name",currentIdObj.name],["Father",currentIdObj.father],["Phone",currentIdObj.phone],["Seat / Plan",currentIdObj.seat+" | "+currentIdObj.plan],["Monthly Fee",currentIdObj.fee],["Joining",currentIdObj.join]], LIB_ADDR+" · "+LIB_PHONE); sharePngDirect(cv, "ID_"+currentIdObj.name.replace(/\s+/g,"_")+".png", "idToast"); }
-    function openFeeSlip(plan, seatNum, isTemp) { const rec = isTemp ? getTemps()[seatNum] : (getData()[plan] && getData()[plan][seatNum]); if (!rec) return; const amt = getStudentFee(rec, plan, isTemp), fs = getFeeStats(rec, amt); currentFsObj = { name:rec.name, phone:rec.phone, seat:isTemp?"TEMP":"#"+seatNum, plan:isTemp?"Temp Half":(plan==="full"?"Full Day":"Half Day"), fee:"₹"+amt+"/mo", paidCount:fs.paidMo+" / "+fs.totalMo+" mo", balanceStatus:amt===0?"FREE":(fs.isDue?"Pending: ₹"+fs.dueAmt:(fs.isAdv?"Advance: ₹"+fs.advAmt:"Clear")) }; document.getElementById("fsIssueDate").value = todayISO(); document.getElementById("fsNextDue").value = addDaysISO(todayISO(), 30); clearToast("fsToast"); document.getElementById("feeSlipModal").classList.add("show"); refreshFeeSlipView(); }
-    function syncNextDue() { document.getElementById("fsNextDue").value = addDaysISO(document.getElementById("fsIssueDate").value, 30); }
-    function refreshFeeSlipView() { if (!currentFsObj) return; document.getElementById("feeSlipPreview").innerHTML = '<div style="text-align:center;color:var(--gold);font-weight:700;margin-bottom:6px">OFFICIAL FEE RECEIPT</div><div class="detail-kv"><span>Student</span><span>'+currentFsObj.name+'</span></div><div class="detail-kv"><span>Seat / Plan</span><span>'+currentFsObj.seat+' · '+currentFsObj.plan+'</span></div><div class="detail-kv"><span>Fee</span><span style="color:#4ade80">'+currentFsObj.fee+'</span></div><div class="detail-kv"><span>Status</span><span style="color:#fbbf24">'+currentFsObj.balanceStatus+'</span></div><div class="detail-kv"><span>Next Due</span><span>'+document.getElementById("fsNextDue").value+'</span></div>'; }
-    function getFsRows() { return [["Student",currentFsObj.name],["Seat / Plan",currentFsObj.seat+" | "+currentFsObj.plan],["Monthly Fee",currentFsObj.fee],["Months Paid",currentFsObj.paidCount],["Status",currentFsObj.balanceStatus],["Mode / UTR",document.getElementById("fsMode").value],["Issue Date",document.getElementById("fsIssueDate").value],["Next Due",document.getElementById("fsNextDue").value],["Received By",document.getElementById("fsReceivedBy").value]]; }
-    function downloadFeeSlipPng() { if (!currentFsObj) return; const cv = buildCanvasPng("OFFICIAL FEE RECEIPT", getFsRows(), LIB_ADDR+" · "+LIB_PHONE); cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "FeeSlip_"+currentFsObj.name.replace(/\s+/g,"_")+".png"; a.click(); }, "image/png"); }
-    function shareFeeSlipPng() { if (!currentFsObj) return; const cv = buildCanvasPng("OFFICIAL FEE RECEIPT", getFsRows(), LIB_ADDR+" · "+LIB_PHONE); sharePngDirect(cv, "FeeSlip_"+currentFsObj.name.replace(/\s+/g,"_")+".png", "fsToast"); }
-
-    function renderCoAdmins() { const l = getAdmins(), b = document.getElementById("coAdminList"); b.innerHTML = ""; l.forEach((a, i) => { const d = document.createElement("div"); d.className = "seat-row"; d.innerHTML = '<span>'+a.email+' ('+a.role+')</span>' + (a.role !== "owner" ? '<button class="btn-sm btn-no" style="padding:3px 7px" onclick="removeCoAdmin('+i+')">Remove</button>' : ''); b.appendChild(d); }); }
-    function removeCoAdmin(i) { const l = getAdmins(); l.splice(i, 1); saveAdmins(l); renderCoAdmins(); }
-    function loadSettingsUI() {
-      const f = getFees();
-      document.getElementById("feeFullInp").value = f.full||800; document.getElementById("feeHalfInp").value = f.half||500; document.getElementById("feeTempInp").value = f.temp||500;
-      document.getElementById("upiIdInp").value = f.upiId||DEFAULT_UPI.id; document.getElementById("upiNameInp").value = f.upiName||DEFAULT_UPI.name;
-      const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(window.location.href);
-      document.getElementById("siteQrImg").src = qrUrl; document.getElementById("downloadQrLink").href = qrUrl;
-      renderCoAdmins();
-    }
-    document.getElementById("saveFeesBtn").onclick = () => { saveFees({ full:Number(document.getElementById("feeFullInp").value||800), half:Number(document.getElementById("feeHalfInp").value||500), temp:Number(document.getElementById("feeTempInp").value||500), upiId:document.getElementById("upiIdInp").value.trim()||DEFAULT_UPI.id, upiName:document.getElementById("upiNameInp").value.trim()||DEFAULT_UPI.name }); showToast("adminToast", "Fees & UPI updated!", "success"); };
-    document.getElementById("changePassBtn").onclick = () => { const np = document.getElementById("newMyPass").value.trim(); if (np.length < 4) { showToast("adminToast", "Min 4 chars required.", "error"); return; } const l = getAdmins(), idx = l.findIndex(a => a.email === activeAdmin.email); if (idx >= 0) { l[idx].pass = np; saveAdmins(l); activeAdmin = l[idx]; document.getElementById("newMyPass").value = ""; showToast("adminToast", "Password updated!", "success"); } };
-    document.getElementById("addCoBtn").onclick = () => { const e = document.getElementById("coEmail").value.trim().toLowerCase(), p = document.getElementById("coPass").value.trim(); if (!e.includes("@") || p.length < 4) { showToast("adminToast", "Valid email & pass daalo.", "error"); return; } const l = getAdmins(); l.push({ email:e, pass:p, role:"co-admin" }); saveAdmins(l); document.getElementById("coEmail").value = ""; document.getElementById("coPass").value = ""; renderCoAdmins(); showToast("adminToast", "Co-admin added!", "success"); };
-    document.getElementById("exportBackupBtn").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ seats:getData(), temps:getTemps(), past:getPast(), expenses:getExpenses(), fees:getFees() }, null, 2)], { type:"application/json" })); a.download = "captains_library_backup_" + todayISO() + ".json"; a.click(); };
-    document.getElementById("resetAllBtn").onclick = () => { if (!confirm("Reset all 72 seats?")) return; saveData({ full:{}, half:{} }); renderAdminSeats(); renderRecords(); renderPendingReqs(); renderRevenue(); showToast("adminToast", "All 72 seats reset.", "success"); };
-
-    initFirebase();
-    updateCounts();
+    initStars(); updateClock(); setInterval(updateClock, 1000);
+    populateFestivalDropdown(); applyPublicLabels(); updateHeroCounts(); runFestivalMode();
+    initFirebaseSync();
   </script>
 </body>
 </html>
+      
